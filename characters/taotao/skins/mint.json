@@ -1,0 +1,34 @@
+{
+  "id": "mint",
+  "name": "薄荷夏日",
+  "overrides": {
+    "description": "薄荷绿裙 + 草帽的夏日桃桃",
+    "sprite": {
+      "file": "sprites/character-mint.png"
+    },
+    "theme": {
+      "pink": "#7fd4b0",
+      "pinkDeep": "#4fb890",
+      "sky": "#bfe9ff",
+      "skyDeep": "#7cc7f5",
+      "lilac": "#ffe6a8",
+      "ring": [
+        "#7fd4b0",
+        "#d7f5b0",
+        "#ffe08a"
+      ],
+      "pillFrom": "#1f4a3f",
+      "pillTo": "#143329"
+    },
+    "lines": {
+      "greeting": [
+        "夏天到啦！我是薄荷味的桃桃～",
+        "桃桃来啦！草帽一戴，清爽一整天哦～"
+      ],
+      "workingAmbient": [
+        "海风吹过，进度也在往前走呢～",
+        "薄荷味的专注力，清清爽爽～"
+      ]
+    }
+  }
+}

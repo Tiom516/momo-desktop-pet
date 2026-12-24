@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; frame-src 'self' file:; connect-src 'self'">
+  <title>MOMO 桌宠</title>
+  <link rel="icon" type="image/png" href="../../assets/icon.png">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="pet.css">
+  <script src="../shared/mode.js"></script>
+</head>
+<body class="pet-page">
+
+  <!-- 浏览器演示模式的模拟桌面；Electron 透明桌宠窗口中会自动隐藏 -->
+  <div class="demo-desktop" id="demoDesktop">
+    <div class="desk-cloud cloud-a"></div>
+    <div class="desk-cloud cloud-b"></div>
+    <div class="desk-cloud cloud-c"></div>
+    <div class="desk-star star-a">✦</div>
+    <div class="desk-star star-b">✦</div>
+    <div class="desk-star star-c">✧</div>
+    <div class="desk-star star-d">✦</div>
+
+    <header class="desk-menubar">
+      <div class="menubar-brand">
+        <span class="menubar-logo"><img src="../../assets/icon.png" alt=""></span>
+        <strong>MOMO DESKTOP</strong>
+        <span class="menubar-sep"></span>
+        <span class="menubar-note">把今天过得软乎乎一点</span>
+      </div>
+      <div class="menubar-right">
+        <span class="menubar-chip"><i></i> 桌宠在线</span>
+        <span id="deskDate">12 月 23 日 · 周三</span>
+        <strong id="deskClock">18:05</strong>
+      </div>
+    </header>
+
+    <div class="desk-apps" aria-label="演示桌面图标">
+      <button class="desk-app" id="deskTaskApp" type="button" title="打开任务台">
+        <span class="desk-app-icon tile-navy"><span data-icon="layers"></span></span>
+        <span>任务台</span>
+      </button>
+      <button class="desk-app" type="button" data-demo-toast="这是演示桌面上的灵感便签，先不打开啦～">
+        <span class="desk-app-icon tile-pink"><span data-icon="heart"></span></span>
+        <span>灵感便签</span>
+      </button>
+      <button class="desk-app" type="button" data-demo-toast="云端素材库正在演示模式里待机中～">
+        <span class="desk-app-icon tile-sky"><span data-icon="cloud"></span></span>
+        <span>云端素材</span>
+      </button>
+    </div>
+
+    <main class="demo-hero">
+      <p class="demo-kicker"><span class="kicker-dot"></span> MOMO · 你的桌面小搭子</p>
+      <h1>桌面上，<br>多了一个<span class="hl">小搭子</span>。</h1>
+      <p class="demo-lead">写方案、查资料、赶进度的时候，MOMO 会安静地陪着你；<br>任务跑到哪一步，它就顶在头顶上告诉你。</p>
+      <div class="demo-keys">
+        <div class="demo-key">
+          <span class="key-icon k-pink"><span data-icon="smile"></span></span>
+          <div><kbd>单击左键</kbd><strong>戳戳小表情</strong><p>开心、好奇、害羞、犯困…每次都有不一样的小反应。</p></div>
+        </div>
+        <div class="demo-key">
+          <span class="key-icon k-sky"><span data-icon="hand"></span></span>
+          <div><kbd>单击右键</kbd><strong>打开互动动作面板</strong><p>摸摸头、投喂糖果、聊聊天、跳支舞，还能让它打个盹。</p></div>
+        </div>
+        <div class="demo-key">
+          <span class="key-icon k-amber"><span data-icon="arrowUpRight"></span></span>
+          <div><kbd>点击头顶任务</kbd><strong>跳回当前任务界面</strong><p>头顶胶囊实时显示阶段与进度，一点就回到任务台。</p></div>
+        </div>
+        <div class="demo-key">
+          <span class="key-icon k-pink"><span data-icon="resize"></span></span>
+          <div><kbd>拖动右下角</kbd><strong>调整 MOMO 大小</strong><p>按住桌宠右下角的缩放手柄拖拽，50% ～ 150% 自由缩放，尺寸会自动记住。</p></div>
+        </div>
+      </div>
+      <p class="demo-foot"><span class="foot-badge">浏览器演示模式</span> 运行 <code>npm start</code> 即可体验真正的透明、置顶桌面宠物。</p>
+    </main>
+  </div>
+
+  <!-- 桌宠本体：440 × 680 透明舞台 -->
+  <div class="pet-shell" id="petShell">
+    <div class="pet-world" id="petWorld">
+
+      <div class="task-anchor" id="taskAnchor">
+        <button class="task-pill" id="taskPill" type="button" hidden>
+          <span class="tp-top">
+            <span class="tp-live"><i class="tp-dot"></i><span id="taskPhase">进行中 · 读取反馈</span></span>
+            <span class="tp-pct" id="taskPct">31%</span>
+          </span>
+          <span class="tp-main">
+            <span class="tp-title" id="taskTitle">Q4 用户反馈洞察</span>
+            <span class="tp-go" id="taskGo"><span data-icon="arrowUpRight"></span></span>
+          </span>
+          <span class="tp-bar"><i class="tp-fill" id="taskFill"></i><i class="tp-spark" id="taskSpark" aria-hidden="true"></i></span>
+        </button>
+        <button class="idle-pill" id="idlePill" type="button" hidden>
+          <span class="ip-plus" data-icon="plus"></span>
+          <span id="idlePillText">派个小任务给 MOMO</span>
+        </button>
+      </div>
+
+      <!-- 等待确认 / 输入提醒卡片：Hook 审批可直接在桌宠上允许/拒绝 -->
+      <div class="approval-bar" id="approvalBar" hidden role="alert">
+        <div class="ab-row">
+          <span class="ab-ico" data-icon="clock"></span>
+          <span class="ab-text" id="approvalText">等待确认</span>
+          <span class="ab-risk" id="approvalRisk" hidden>高风险</span>
+          <button class="ab-open" id="approvalOpen" type="button" title="跳转到对应 Agent 窗口" aria-label="跳转到对应窗口">
+            <span data-icon="arrowUpRight"></span>
+          </button>
+        </div>
+        <div class="ab-detail" id="approvalDetail" hidden></div>
+        <div class="ab-actions" id="approvalActions" hidden>
+          <button class="ab-btn ab-deny" id="approvalDeny" type="button">拒绝</button>
+          <button class="ab-btn ab-allow" id="approvalAllow" type="button">允许</button>
+        </div>
+      </div>
+
+      <!-- 专注计时小胶囊：进行中显示，点击开始/暂停 -->
+      <button class="focus-chip" id="focusChip" type="button" hidden title="专注计时：点击开始或暂停">
+        <span class="fc-ico" id="focusChipIcon">
+          <svg class="fc-ring" viewBox="0 0 22 22" aria-hidden="true">
+            <circle class="fc-track" cx="11" cy="11" r="9" pathLength="100"></circle>
+            <circle class="fc-arc" id="focusRingArc" cx="11" cy="11" r="9" pathLength="100"></circle>
+          </svg>
+          <span class="fc-ico-in" data-icon="clock"></span>
+        </span>
+        <span class="fc-text" id="focusChipText">专注 25:00</span>
+      </button>
+
+      <div class="bubble" id="bubble" role="status" aria-live="polite">
+        <span id="bubbleText"></span>
+      </div>
+
+      <div class="stage" id="stage">
+        <div class="floor-glow"></div>
+        <!-- 轻量 SVG 脚下进度环：不使用 mask / filter，只在进度变化和低频扫描时更新 -->
+        <svg class="floor-ring-svg" id="floorRing" viewBox="0 0 260 64" aria-hidden="true">
+          <g transform="rotate(-90 130 32)">
+            <ellipse class="fr-track" cx="130" cy="32" rx="22" ry="118" pathLength="100"></ellipse>
+            <ellipse class="fr-arc" id="floorRingArc" cx="130" cy="32" rx="22" ry="118" pathLength="100"></ellipse>
+            <ellipse class="fr-scan" id="floorRingScan" cx="130" cy="32" rx="22" ry="118" pathLength="100"></ellipse>
+          </g>
+        </svg>
+
+        <div class="pet-float" id="petFloat">
+          <div class="pet-tilt" id="petTilt">
+            <div class="pet-motion" id="petMotion">
+              <img class="pet-sprite" id="petSprite" src="../../assets/character.png" alt="MOMO，戴藏蓝色棒球帽、穿奶油白卫衣的 3D Q 版男孩" draggable="false">
+              <div class="sheen" aria-hidden="true"></div>
+              <div class="rig-layer-host" id="rigLayer" aria-hidden="true"></div>
+
+              <div class="blush blush-left" aria-hidden="true"></div>
+              <div class="blush blush-right" aria-hidden="true"></div>
+
+              <div class="face-layer" aria-hidden="true">
+                <svg class="eye-patch patch-left" viewBox="0 0 120 72">
+                  <defs>
+                    <radialGradient id="lidGradL" cx="48%" cy="40%" r="68%">
+                      <stop offset="0" stop-color="#f8d2c1"/>
+                      <stop offset="0.58" stop-color="#f1b7a5"/>
+                      <stop offset="1" stop-color="#e2a08f"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse class="lid" cx="60" cy="38" rx="57" ry="33" fill="url(#lidGradL)"/>
+                  <path class="lash lash-arc" d="M20 43 Q60 4 100 43" fill="none" stroke="#3a211b" stroke-width="7.6" stroke-linecap="round"/>
+                  <path class="lash lash-sleep" d="M20 45 Q60 57 100 45" fill="none" stroke="#3a211b" stroke-width="6.4" stroke-linecap="round"/>
+                </svg>
+                <svg class="eye-patch patch-right" viewBox="0 0 120 72">
+                  <defs>
+                    <radialGradient id="lidGradR" cx="52%" cy="40%" r="68%">
+                      <stop offset="0" stop-color="#f8d2c1"/>
+                      <stop offset="0.58" stop-color="#f1b7a5"/>
+                      <stop offset="1" stop-color="#e2a08f"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse class="lid" cx="60" cy="38" rx="56" ry="33" fill="url(#lidGradR)"/>
+                  <path class="lash lash-arc" d="M20 43 Q60 4 100 43" fill="none" stroke="#3a211b" stroke-width="7.6" stroke-linecap="round"/>
+                  <path class="lash lash-sleep" d="M20 45 Q60 57 100 45" fill="none" stroke="#3a211b" stroke-width="6.4" stroke-linecap="round"/>
+                </svg>
+
+                <svg class="mouth-patch" viewBox="0 0 140 46">
+                  <defs>
+                    <radialGradient id="mouthSkin" cx="50%" cy="46%" r="62%">
+                      <stop offset="0" stop-color="#f4c3b1"/>
+                      <stop offset="0.68" stop-color="#efb4a1"/>
+                      <stop offset="1" stop-color="#e5a290"/>
+                    </radialGradient>
+                  </defs>
+                  <ellipse cx="70" cy="23" rx="66" ry="21" fill="url(#mouthSkin)"/>
+                  <path class="mouth-open" d="M42 17 Q70 25 98 17 Q94 41 70 42 Q46 41 42 17Z" fill="#712f35"/>
+                  <ellipse class="mouth-tongue" cx="70" cy="38" rx="14" ry="6" fill="#ff9aa8"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="pet-hit" id="petHit" role="button" tabindex="0" aria-label="MOMO 桌宠，左键互动，右键打开菜单，按住可拖动"></div>
+
+        <div class="work-motes" aria-hidden="true">
+          <span class="mote mote-1"><span data-icon="pen"></span></span>
+          <span class="mote mote-2"><span data-icon="sparkles"></span></span>
+          <span class="mote mote-3"><span data-icon="check"></span></span>
+        </div>
+
+        <div class="particles" id="particles" aria-hidden="true"></div>
+        <div class="pet-shadow" id="petShadow"></div>
+      </div>
+
+      <div class="pet-hint" id="petHint" aria-hidden="true">
+        <span><b>左键</b> 逗逗我</span>
+        <span><b>右键</b> 更多互动</span>
+        <span><b>点任务</b> 回到任务台</span>
+        <span><b>拖右下角</b> 调大小</span>
+      </div>
+
+      <!-- 右下角缩放手柄：按住拖动调整桌宠大小 -->
+      <button class="pet-resize" id="petResize" type="button" aria-label="按住拖动调整 MOMO 大小" title="按住拖动调整大小（方向键可微调）">
+        <span data-icon="resize"></span>
+      </button>
+      <div class="resize-badge" id="resizeBadge" hidden>100%</div>
+
+      <!-- 右键互动动作面板 -->
+      <div class="ctx-menu" id="ctxMenu" role="menu" aria-label="和 MOMO 互动" hidden>
+        <div class="ctx-head">
+          <img class="ctx-avatar" src="../../assets/avatar.png" alt="">
+          <div class="ctx-title">
+            <strong>和 MOMO 玩点什么</strong>
+            <small>左键戳戳 · 右键互动</small>
+          </div>
+          <kbd class="ctx-esc">Esc</kbd>
+        </div>
+
+        <div class="ctx-grid" role="group">
+          <button class="ctx-tile tile-pink" type="button" data-action="pat" role="menuitem">
+            <span class="tile-ico" data-icon="hand"></span><span>摸摸头</span>
+          </button>
+          <button class="ctx-tile tile-coral" type="button" data-action="feed" role="menuitem">
+            <span class="tile-ico" data-icon="candy"></span><span>投喂糖果</span>
+          </button>
+          <button class="ctx-tile tile-lilac" type="button" data-action="chat" role="menuitem">
+            <span class="tile-ico" data-icon="chat"></span><span>聊聊天</span>
+          </button>
+          <button class="ctx-tile tile-sky" type="button" data-action="dance" role="menuitem">
+            <span class="tile-ico" data-icon="music"></span><span>跳支舞</span>
+          </button>
+          <button class="ctx-tile tile-indigo" type="button" data-action="nap" role="menuitem" id="napTile">
+            <span class="tile-ico" id="napIcon" data-icon="moon"></span><span id="napLabel">打个盹</span>
+          </button>
+          <button class="ctx-tile tile-amber" type="button" data-action="cheer" role="menuitem">
+            <span class="tile-ico" data-icon="sparkles"></span><span>打打气</span>
+          </button>
+        </div>
+
+        <!-- 角色 / 皮肤快速切换 -->
+        <div class="ctx-skins-wrap" id="ctxSkinsWrap" hidden>
+          <button class="ctx-skin-more" id="ctxSkinMore" type="button" role="menuitem">
+            <span class="cs-ico" data-icon="heart"></span>
+            <span class="cs-copy">
+              <small>角色与皮肤 · 点击打开画廊</small>
+              <strong id="ctxSkinCurrent">MOMO · 经典藏蓝</strong>
+            </span>
+            <span class="cs-go" data-icon="chevronRight"></span>
+          </button>
+          <div class="ctx-skins" id="ctxSkins" role="group" aria-label="快速换肤"></div>
+        </div>
+
+        <!-- 专注计时控制 -->
+        <div class="ctx-focus" id="ctxFocus" hidden>
+          <div class="cf-top">
+            <span class="cf-ico" data-icon="clock"></span>
+            <span class="cf-copy">
+              <small id="ctxFocusKicker">专注计时</small>
+              <strong id="ctxFocusTitle">待机 · 25:00</strong>
+            </span>
+            <span class="cf-today" id="ctxFocusToday">今日 0 分钟</span>
+          </div>
+          <div class="cf-btns">
+            <button type="button" data-focus-cmd="toggle" id="ctxFocusToggle">开始专注</button>
+            <button type="button" data-focus-cmd="skip">跳过</button>
+            <button type="button" data-focus-cmd="reset">重置</button>
+          </div>
+        </div>
+
+        <button class="ctx-task" id="ctxTask" type="button" role="menuitem">
+          <span class="ct-ico" id="ctxTaskIcon" data-icon="sparkles"></span>
+          <span class="ct-copy">
+            <small id="ctxTaskKicker">当前任务</small>
+            <strong id="ctxTaskTitle">Q4 用户反馈洞察</strong>
+          </span>
+          <span class="ct-go" data-icon="chevronRight"></span>
+        </button>
+
+        <div class="ctx-foot">
+          <button class="ctx-chip is-on" id="chipPin" type="button" title="切换始终置顶">
+            <span id="chipPinIcon" data-icon="pin"></span><span id="chipPinLabel">已置顶</span>
+          </button>
+          <button class="ctx-chip" id="chipMute" type="button" title="切换提示音">
+            <span id="chipMuteIcon" data-icon="volume"></span><span id="chipMuteLabel">声音</span>
+          </button>
+          <button class="ctx-chip" id="chipSettings" type="button" title="打开设置中心">
+            <span data-icon="settings"></span><span>设置</span>
+          </button>
+          <button class="ctx-chip ctx-exit" id="chipExit" type="button" title="退出桌宠" aria-label="退出桌宠">
+            <span data-icon="power"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 迷你聊天面板 -->
+      <div class="chat-panel" id="chatPanel" role="dialog" aria-label="和 MOMO 聊天" hidden>
+        <div class="chat-head">
+          <div class="chat-who">
+            <span class="chat-ava"><img src="../../assets/avatar.png" alt=""></span>
+            <div>
+              <strong>MOMO <span class="chat-ai-badge" id="chatAiBadge" hidden>AI</span></strong>
+              <small><i></i> 在线 · 正在听你说</small>
+            </div>
+          </div>
+          <button class="chat-close" id="chatClose" type="button" aria-label="关闭聊天">
+            <span data-icon="x"></span>
+          </button>
+        </div>
+
+        <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+
+        <div class="chat-quick" id="chatQuick">
+          <button type="button" data-quick="总结当前进度">总结进度</button>
+          <button type="button" data-quick="下一步建议">下一步建议</button>
+          <button type="button" data-quick="你在忙什么？">你在忙什么？</button>
+          <button type="button" data-quick="夸夸我">夸夸我</button>
+          <button type="button" data-quick="讲个笑话">讲个笑话</button>
+          <button type="button" data-quick="帮我打打气">帮我打打气</button>
+        </div>
+
+        <form class="chat-form" id="chatForm" autocomplete="off">
+          <input id="chatInput" type="text" maxlength="200" placeholder="和 MOMO 说点什么…" aria-label="输入消息">
+          <button class="chat-stop" id="chatStop" type="button" hidden title="停止生成" aria-label="停止生成">
+            <span data-icon="square"></span>
+          </button>
+          <button class="chat-send" type="submit" aria-label="发送消息">
+            <span data-icon="send"></span>
+          </button>
+        </form>
+      </div>
+
+      <div class="toast-mini" id="miniToast" role="status" hidden></div>
+    </div>
+  </div>
+
+  <!-- 浏览器演示模式：任务台以浮层 iframe 呈现 -->
+  <div class="workspace-overlay" id="workspaceOverlay" hidden>
+    <iframe id="workspaceFrame" title="MOMO 任务台" allow="clipboard-write"></iframe>
+  </div>
+
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/task-engine.js"></script>
+  <script src="../shared/bridge.js"></script>
+  <script src="pet.js"></script>
+</body>
+</html>

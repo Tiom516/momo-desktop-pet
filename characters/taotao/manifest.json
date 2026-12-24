@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "id": "taotao",
+  "name": "桃桃",
+  "version": "1.0.0",
+  "author": "builtin",
+  "description": "扎双丸子头、穿奶油针织开衫的 3D Q 版女孩",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 242,
+    "height": 462,
+    "offsetX": 99,
+    "offsetY": 166
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 77,
+      "y": 154,
+      "w": 286,
+      "h": 494
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {},
+  "expressions": {},
+  "animations": {
+    "actionPreset": "builtin"
+  },
+  "particles": {
+    "palette": [
+      "#ff9ec2",
+      "#ffd3e6",
+      "#ffc46b"
+    ],
+    "shapes": [
+      "petals",
+      "hearts",
+      "sparkles"
+    ],
+    "enabled": true
+  },
+  "rig": {
+    "layers": [
+      {
+        "id": "aura",
+        "shape": "aura",
+        "x": 39,
+        "y": 150,
+        "w": 362,
+        "h": 520,
+        "z": "back",
+        "motion": "auraFloat",
+        "color": "#ffb3d1",
+        "duration": 3.8,
+        "opacity": 0.9
+      },
+      {
+        "id": "sparkle",
+        "shape": "sparkle",
+        "x": 40,
+        "y": 150,
+        "w": 360,
+        "h": 430,
+        "z": "front",
+        "motion": "sparkleTwinkle",
+        "color": "#fff3c4",
+        "duration": 2.9,
+        "delay": 0.4,
+        "opacity": 0.9
+      }
+    ]
+  },
+  "motions": {
+    "base": {
+      "idle": "bouncyIdle",
+      "working": "bouncyWork"
+    },
+    "actions": {
+      "dance": "twirl",
+      "cheer": "heart"
+    }
+  },
+  "lines": {
+    "greeting": [
+      "嗨呀，我是桃桃！今天也要甜甜地完成每一件事呀～",
+      "桃桃来啦！点我头顶的小胶囊就能看实时工作台哦～"
+    ],
+    "workingAmbient": [
+      "我在认真帮你盯着进度呢，加油鸭～",
+      "草莓味的专注力，正在慢慢充电中…",
+      "这一步慢慢来，桃桃陪着你～",
+      "别急别急，马上就好啦～"
+    ],
+    "done": [
+      "完成啦完成啦！快去看看成果呀～",
+      "耶！任务搞定，给你撒一把樱花～"
+    ],
+    "pat": [
+      "嘿嘿，丸子头要被你揉乱啦～",
+      "再摸一下下…就一下哦！",
+      "唔…好舒服，像晒到了春天的太阳。"
+    ],
+    "feed": [
+      "哇，是蜜桃味的吗？",
+      "嗷呜～甜甜的，灵感+1！",
+      "谢谢投喂！桃桃能量满满啦～"
+    ],
+    "dance": [
+      "看我的转圈圈～♪",
+      "裙摆转起来啦，转呀转呀～"
+    ],
+    "cheer": [
+      "你超棒的！难题看到你都要绕路走～",
+      "深呼吸，一步一步来，桃桃在这儿陪你！",
+      "今天也请多多相信自己呀～"
+    ],
+    "sleep": [
+      "那我抱着小月亮眯一小会儿…"
+    ],
+    "wake": [
+      "我醒啦！刚刚梦到任务全部完成了～",
+      "唔…睡得好香，现在满血复活！"
+    ],
+    "drag": [
+      "呼…换个位置继续陪你！",
+      "这里视野不错，桃桃就坐这儿啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "经典樱粉",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "mint",
+      "name": "薄荷夏日",
+      "file": "skins/mint.json"
+    },
+    {
+      "id": "night",
+      "name": "星夜睡衣",
+      "file": "skins/night.json"
+    }
+  ],
+  "theme": {
+    "pink": "#ff9ec2",
+    "pinkDeep": "#f0679f",
+    "sky": "#8fd0ff",
+    "skyDeep": "#5aa8ee",
+    "lilac": "#ffc3dd",
+    "navy": "#3a2a46",
+    "navy2": "#4a3558",
+    "navy3": "#5d456e",
+    "ring": [
+      "#ff9ec2",
+      "#ffd3e6",
+      "#ffc46b"
+    ],
+    "pillFrom": "#3b2a4d",
+    "pillTo": "#2a1c38"
+  }
+}

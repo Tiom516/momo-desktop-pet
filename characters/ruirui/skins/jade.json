@@ -1,0 +1,37 @@
+{
+  "id": "jade",
+  "name": "青玉麒麟",
+  "overrides": {
+    "description": "青玉身 + 淡金火焰鬃毛的瑞瑞",
+    "sprite": {
+      "file": "sprites/character-jade.png"
+    },
+    "theme": {
+      "pink": "#4fc79a",
+      "pinkDeep": "#2fa87c",
+      "sky": "#ffe6a3",
+      "skyDeep": "#e8c46a",
+      "lilac": "#d9f5e0",
+      "navy": "#17332a",
+      "navy2": "#22463a",
+      "navy3": "#2f5c4c",
+      "ring": [
+        "#4fc79a",
+        "#ffe6a3",
+        "#c8f5d6"
+      ],
+      "pillFrom": "#1c3d32",
+      "pillTo": "#122820"
+    },
+    "lines": {
+      "greeting": [
+        "青玉小麒麟来啦～今天也要顺顺利利！",
+        "我是青玉瑞瑞，好运和清凉一起送给你～"
+      ],
+      "workingAmbient": [
+        "青玉光泽流转，进度也在稳步向前～",
+        "心静下来，事情就顺了。"
+      ]
+    }
+  }
+}

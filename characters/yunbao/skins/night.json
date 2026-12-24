@@ -1,0 +1,37 @@
+{
+  "id": "night",
+  "name": "星夜紫",
+  "overrides": {
+    "description": "星点紫身 + 月白龙珠的夜色云宝",
+    "sprite": {
+      "file": "sprites/character-night.png"
+    },
+    "theme": {
+      "pink": "#a98bff",
+      "pinkDeep": "#7f63e8",
+      "sky": "#ffe6a3",
+      "skyDeep": "#e8c46a",
+      "lilac": "#d9c8ff",
+      "navy": "#1e1a3d",
+      "navy2": "#2a2454",
+      "navy3": "#3a3370",
+      "ring": [
+        "#a98bff",
+        "#ffe6a3",
+        "#d9c8ff"
+      ],
+      "pillFrom": "#241f52",
+      "pillTo": "#16123a"
+    },
+    "lines": {
+      "greeting": [
+        "星星落进云里啦…我是星夜云宝～",
+        "夜色正好，龙珠给你照着路～"
+      ],
+      "workingAmbient": [
+        "星点在身上一闪一闪，进度也在走～",
+        "夜里也稳稳地托着你。"
+      ]
+    }
+  }
+}

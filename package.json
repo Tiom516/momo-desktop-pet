@@ -1,0 +1,133 @@
+{
+  "name": "momo-desktop-pet",
+  "version": "3.0.0",
+  "description": "MOMO 桌宠 — 支持 Claude/Codex/WorkBuddy/豆包/Antigravity 的实时进度桌宠，含审批闭环、AI 对话与总结、专注计时、健康告警、设置中心与角色皮肤系统",
+  "main": "electron/main.js",
+  "bin": {
+    "momo-pet": "bin/momo-pet.js"
+  },
+  "files": [
+    "bin/",
+    "electron/",
+    "src/",
+    "characters/",
+    "assets/fonts/",
+    "assets/icon.ico",
+    "assets/icon.png",
+    "assets/avatar.png",
+    "assets/character.png",
+    "config/",
+    "extensions/",
+    "scripts/agent-report.js",
+    "scripts/pet-report.js",
+    "scripts/serve.js",
+    "docs/",
+    "AGENTS.md",
+    "CLAUDE.md",
+    "README.md",
+    "LICENSE",
+    "SECURITY.md",
+    "CONTRIBUTING.md"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "start": "node bin/momo-pet.js start",
+    "dev": "node bin/momo-pet.js start",
+    "setup": "node bin/momo-pet.js setup",
+    "doctor": "node bin/momo-pet.js doctor",
+    "preview": "node scripts/serve.js",
+    "smoke": "node scripts/run-smoke.js",
+    "test:watcher": "node scripts/test-watcher.js",
+    "test:hub": "node scripts/test-agent-hub.js",
+    "test:characters": "node scripts/test-characters.js",
+    "test:cli": "node scripts/test-cli.js",
+    "test:features": "node scripts/test-features.js",
+    "test:features-ui": "node scripts/test-features-ui.js",
+    "test:browser": "node scripts/e2e-browser.js",
+    "test:electron": "node scripts/test-electron-ui.js",
+    "test:unit": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-features.js",
+    "test": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-features.js && node scripts/test-electron-ui.js"
+  },
+  "keywords": [
+    "desktop-pet",
+    "electron",
+    "momo",
+    "claude-code",
+    "codex",
+    "workbuddy",
+    "ai-agent",
+    "companion"
+  ],
+  "author": "wangyifan030516-dot",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wangyifan030516-dot/momo-desktop-pet.git"
+  },
+  "homepage": "https://github.com/wangyifan030516-dot/momo-desktop-pet#readme",
+  "bugs": {
+    "url": "https://github.com/wangyifan030516-dot/momo-desktop-pet/issues"
+  },
+  "dependencies": {
+    "electron": "^45.8.2"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.1"
+  },
+  "build": {
+    "appId": "com.momo.desktoppet",
+    "productName": "MOMO桌宠",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "electron/**/*",
+      "src/**/*",
+      "characters/**/*",
+      "assets/fonts/**/*",
+      "assets/icon.ico",
+      "assets/icon.png",
+      "assets/avatar.png",
+      "assets/character.png",
+      "config/**/*",
+      "extensions/**/*",
+      "bin/**/*",
+      "scripts/agent-report.js",
+      "scripts/pet-report.js",
+      "package.json"
+    ],
+    "asarUnpack": [
+      "electron/**/*",
+      "characters/**/*",
+      "assets/fonts/**/*"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "icon": "assets/icon.png",
+      "category": "public.app-category.utilities"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png"
+    }
+  }
+}

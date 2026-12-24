@@ -1,0 +1,78 @@
+@font-face {
+  font-family: "Fredoka";
+  src: url("../../assets/fonts/Fredoka.ttf") format("truetype");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nunito";
+  src: url("../../assets/fonts/Nunito.ttf") format("truetype");
+  font-weight: 200 1000;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --ink: #1c2545;
+  --ink-2: #364164;
+  --muted: #7c84a0;
+  --paper: #f4f1e9;
+  --card: #fffdf9;
+  --line: rgba(28, 37, 69, 0.09);
+
+  --navy: #1e294d;
+  --navy-2: #283563;
+  --navy-3: #35457b;
+  --cream: #fff3df;
+  --cream-2: #f6e3c4;
+
+  --pink: #ff88b8;
+  --pink-deep: #f0679e;
+  --pink-soft: #ffd3e5;
+  --sky: #73b4ff;
+  --sky-deep: #4b8fe6;
+  --sky-soft: #d3e8ff;
+  --yellow: #ffd36b;
+  --yellow-deep: #e9a93a;
+  --mint: #8fe0c2;
+  --lilac: #b7a4ff;
+
+  --font-cn: "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif;
+  --font-round: "Nunito", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  --font-num: "Fredoka", "Nunito", "Microsoft YaHei UI", sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.85, 0.3, 1);
+  --ease-spring: cubic-bezier(0.2, 0.9, 0.3, 1.18);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  font-family: var(--font-cn);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+button, input, textarea { font: inherit; color: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; }
+button:focus-visible, input:focus-visible, textarea:focus-visible {
+  outline: 2px solid var(--sky);
+  outline-offset: 2px;
+}
+[hidden] { display: none !important; }
+img { -webkit-user-drag: none; }
+
+.ic {
+  width: 1.2em;
+  height: 1.2em;
+  display: inline-block;
+  vertical-align: middle;
+  flex: none;
+}
+.ic--filled { stroke-width: 1.2; }
+
+::selection { background: rgba(255, 136, 184, 0.35); }
+
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-thumb { background: rgba(28, 37, 69, 0.16); border-radius: 99px; }
+::-webkit-scrollbar-track { background: transparent; }

@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'">
+  <title>MOMO 任务台</title>
+  <link rel="icon" type="image/png" href="../../assets/icon.png">
+  <link rel="stylesheet" href="../shared/base.css">
+  <link rel="stylesheet" href="task.css">
+  <script src="../shared/mode.js"></script>
+</head>
+<body class="task-page">
+  <div class="app" id="app">
+
+    <header class="titlebar">
+      <div class="tb-left">
+        <div class="brand">
+          <span class="brand-logo"><img src="../../assets/icon.png" alt=""></span>
+          <strong class="brand-word">MOMO</strong>
+          <span class="brand-slash"></span>
+          <span class="brand-sub">任务台</span>
+        </div>
+        <span class="tb-crumb">当前任务</span>
+      </div>
+      <div class="tb-center">
+        <span class="tb-status"><i id="tbDot"></i><span id="tbStatusText">正在连接 MOMO…</span></span>
+      </div>
+      <div class="tb-right">
+        <button class="tb-char" id="btnCharacters" type="button" title="切换角色与皮肤">
+          <span data-icon="heart"></span><span>换肤</span>
+        </button>
+        <button class="tb-char tb-settings" id="btnSettings" type="button" title="打开设置中心">
+          <span data-icon="settings"></span><span>设置</span>
+        </button>
+        <button class="tb-back" id="btnBackDesktop" type="button">
+          <span data-icon="arrowLeft"></span><span id="backLabel">回到桌面</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <!-- 左侧：问候、桌宠状态、任务队列 -->
+      <aside class="sidebar">
+        <div class="hello">
+          <p class="eyebrow">MOMO 的搭子</p>
+          <h2 id="greetTitle">下午好，<br><span>今天也一起加油</span></h2>
+        </div>
+
+        <div class="side-pet">
+          <div class="sp-top">
+            <span class="sp-live"><i></i><span id="sidePetStatus">陪伴中 · 正在推进任务</span></span>
+            <strong id="sidePct">31%</strong>
+          </div>
+          <div class="sp-body">
+            <span class="sp-ava"><img src="../../assets/avatar.png" alt="MOMO"></span>
+            <p id="sideLine">这一步交给我，放心～</p>
+          </div>
+          <div class="sp-bar"><i id="sideBar"></i></div>
+          <p class="sp-note"><span data-icon="pin"></span> MOMO 正守在桌面右下角</p>
+        </div>
+
+        <div class="side-head">
+          <span id="sideHeadLabel">我的任务</span>
+          <span class="side-count" id="taskCount">3 个任务</span>
+        </div>
+        <div class="task-list" id="taskList"></div>
+
+        <div class="side-quote">
+          <span class="sq-star" data-icon="sparkles"></span>
+          <div><strong>MOMO 的小纸条</strong><p id="sideQuoteText">任务不用一次做完，先完成最小的一步，剩下的我陪你慢慢来。</p></div>
+        </div>
+
+        <button class="new-task" id="btnNewTask" type="button">
+          <span class="nt-plus" data-icon="plus"></span>
+          <span>派一个新任务</span>
+          <span class="nt-hint">给 MOMO</span>
+        </button>
+
+        <div class="side-foot">
+          <span class="foot-dot"></span>
+          <span>桌宠联动已开启 · 进度实时同步</span>
+        </div>
+      </aside>
+
+      <!-- 中间：当前任务 -->
+      <main class="maincol">
+        <!-- 待处理审批：Hook 审批可直接在这里允许/拒绝 -->
+        <section class="card approval-center" id="approvalCenter" hidden>
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">APPROVALS</p>
+              <h3>等待你确认的操作</h3>
+            </div>
+            <span class="soft-pill approval-count" id="approvalCount">0 项待处理</span>
+          </div>
+          <div class="approval-list" id="approvalList"></div>
+          <details class="approval-history-wrap" id="approvalHistoryWrap">
+            <summary>最近审批记录</summary>
+            <div class="approval-history" id="approvalHistory"></div>
+          </details>
+        </section>
+
+        <section class="hero" id="hero" data-status="working">
+          <div class="hero-glow g1"></div>
+          <div class="hero-glow g2"></div>
+          <span class="hero-star hs-a" aria-hidden="true">✦</span>
+          <span class="hero-star hs-b" aria-hidden="true">✦</span>
+          <span class="hero-star hs-c" aria-hidden="true">✧</span>
+          <span class="hero-star hs-d" aria-hidden="true">✦</span>
+
+          <div class="hero-top">
+            <span class="status-pill" id="heroStatus"><i></i><span id="heroStatusText">进行中</span></span>
+            <span class="hero-source"><span data-icon="sparkles"></span><span id="heroSourceText">来自 Agent 会话 · 实时同步至桌宠</span></span>
+          </div>
+
+          <div class="hero-body">
+            <div class="hero-copy">
+              <p class="hero-eyebrow">CURRENT TASK · 当前任务</p>
+              <h1 id="heroTitle">整理 Q4 用户反馈，提炼 5 条产品洞察</h1>
+              <p class="hero-phase" id="heroPhase">正在「聚类问题」· 把相似的问题归在一起，找出被反复提到的主题</p>
+              <div class="hero-actions">
+                <button class="btn btn-cream" id="btnPause" type="button">
+                  <span id="btnPauseIcon" data-icon="pause"></span><span id="btnPauseLabel">暂停一下</span>
+                </button>
+                <button class="btn btn-ghost-light" id="btnRestart" type="button">
+                  <span data-icon="rotate"></span><span id="btnRestartLabel">重新演示</span>
+                </button>
+                <span class="hero-eta" id="heroEta"><span data-icon="clock"></span><span id="heroEtaText">预计还需 28 秒</span></span>
+              </div>
+            </div>
+
+            <div class="dial" id="dial" role="img" aria-label="任务进度 31%">
+              <svg viewBox="0 0 140 140" aria-hidden="true">
+                <defs>
+                  <linearGradient id="dialGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0" stop-color="#ff9ec7"/>
+                    <stop offset="0.5" stop-color="#c2b3ff"/>
+                    <stop offset="1" stop-color="#7fc6ff"/>
+                  </linearGradient>
+                </defs>
+                <circle class="dial-track" cx="70" cy="70" r="58"/>
+                <circle class="dial-value" id="dialValue" cx="70" cy="70" r="58"/>
+              </svg>
+              <div class="dial-center">
+                <div class="dial-num"><strong id="heroPct">31</strong><span>%</span></div>
+                <small id="dialLabel">已完成</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-steps" id="heroSteps"></div>
+        </section>
+
+        <!-- AI 完成总结 -->
+        <section class="card summary-card" id="summaryCard">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">AI SUMMARY</p>
+              <h3>AI 任务总结</h3>
+            </div>
+            <div class="summary-actions">
+              <button class="mini-btn" id="summaryCopy" type="button" hidden>复制</button>
+              <button class="mini-btn primary" id="summaryRegen" type="button">生成总结</button>
+            </div>
+          </div>
+          <div class="summary-body" id="summaryBody">
+            <p class="summary-empty">任务完成后，可让 AI 自动整理结果、关键改动与下一步建议；可在「设置 → AI 助手」中开启自动总结。</p>
+          </div>
+        </section>
+
+        <section class="lower-grid">
+          <div class="card steps-card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">STEPS</p>
+                <h3>执行步骤</h3>
+              </div>
+              <span class="soft-pill" id="stepCounter">第 2 / 5 步</span>
+            </div>
+            <div class="steps" id="stepsList"></div>
+          </div>
+
+          <div class="card output-card">
+            <div class="card-head">
+              <div>
+                <p class="card-kicker">FILES</p>
+                <h3 id="deliverableTitle">本次改动的文件</h3>
+              </div>
+              <span class="soft-pill" id="outputCount">3 项</span>
+            </div>
+            <div class="deliverable-preview" id="deliverablePreview" role="button" tabindex="0" title="查看交付物">
+              <div class="doc-cover">
+                <div class="doc-cover-top">
+                  <img src="../../assets/avatar.png" alt="">
+                  <span class="doc-dots"><i></i><i></i><i></i></span>
+                </div>
+                <div class="doc-lines"><i></i><i></i><i></i><i class="short"></i></div>
+                <span class="doc-badge" id="docBadge">生成中</span>
+              </div>
+              <div class="doc-copy">
+                <strong id="docTitle">用户反馈洞察摘要</strong>
+                <p id="docDesc">洞察、证据与行动建议，会整理成一份可以直接分享的文档。</p>
+                <div class="doc-tags" id="docTags"><span>PDF</span><span>5 条洞察</span><span>含行动建议</span></div>
+              </div>
+            </div>
+            <ul class="output-list" id="outputList"></ul>
+          </div>
+        </section>
+
+        <section class="card log-card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">ACTIVITY</p>
+              <h3>过程记录</h3>
+            </div>
+            <span class="live-tag"><i></i>实时更新</span>
+          </div>
+          <div class="log-list" id="logList"></div>
+        </section>
+      </main>
+
+      <!-- 右侧：桌宠联动 + 接入说明 -->
+      <aside class="rail">
+        <section class="card sync-card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">LIVE SYNC</p>
+              <h3>桌宠实时状态</h3>
+            </div>
+            <span class="sync-pill"><i></i>已同步</span>
+          </div>
+          <div class="sync-stage">
+            <div class="sync-glow"></div>
+            <span class="sync-star s1">✦</span>
+            <span class="sync-star s2">✦</span>
+            <img class="sync-pet" src="../../assets/character.png" alt="MOMO 桌宠">
+            <div class="sync-bubble" id="syncBubble">我在认真推进任务呢～</div>
+          </div>
+          <div class="sync-stats">
+            <div><span>当前动作</span><strong id="syncAction">专注推进 · 聚类问题</strong></div>
+            <div><span>头顶进度</span><strong id="syncPill">31% · 已同步</strong></div>
+          </div>
+        </section>
+
+        <section class="card focus-card" id="focusCard">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">FOCUS</p>
+              <h3>专注计时</h3>
+            </div>
+            <span class="health-pill is-checking" id="focusPill"><i></i><span id="focusPillText">待机</span></span>
+          </div>
+          <div class="focus-main">
+            <div class="focus-time" id="focusTime">25:00</div>
+            <div class="focus-copy">
+              <strong id="focusModeLabel">准备开始专注</strong>
+              <span id="focusToday">今日 0 分钟 · 0 个番茄</span>
+            </div>
+          </div>
+          <div class="hm-bar focus-bar"><i id="focusBar"></i></div>
+          <div class="focus-modes" role="group" aria-label="计时模式">
+            <button type="button" data-focus-mode="focus" class="is-on">专注</button>
+            <button type="button" data-focus-mode="short_break">短休</button>
+            <button type="button" data-focus-mode="long_break">长休</button>
+          </div>
+          <div class="focus-btns">
+            <button class="btn btn-navy focus-toggle" id="focusToggle" type="button">开始专注</button>
+            <button class="btn btn-ghost focus-small" id="focusSkip" type="button">跳过</button>
+            <button class="btn btn-ghost focus-small" id="focusReset" type="button">重置</button>
+          </div>
+          <div class="focus-history" id="focusHistory"></div>
+        </section>
+
+        <section class="card health-card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">SYSTEM HEALTH</p>
+              <h3>电脑健康状态</h3>
+            </div>
+            <span class="health-pill is-checking" id="healthPill"><i></i><span id="healthText">读取中</span></span>
+          </div>
+          <div class="health-grid">
+            <div class="health-metric" id="metricCpu" data-level="good">
+              <div class="hm-top"><span>CPU 占用</span><strong id="cpuPct">--%</strong></div>
+              <div class="hm-bar"><i id="cpuBar"></i></div>
+              <small id="cpuMeta">-- 线程</small>
+            </div>
+            <div class="health-metric" id="metricMem" data-level="good">
+              <div class="hm-top"><span>内存占用</span><strong id="memPct">--%</strong></div>
+              <div class="hm-bar"><i id="memBar"></i></div>
+              <small id="memMeta">读取中…</small>
+            </div>
+            <div class="health-metric" id="metricTemp" data-level="muted">
+              <div class="hm-top"><span>温度</span><strong id="tempVal">检测中…</strong></div>
+              <div class="hm-bar"><i id="tempBar"></i></div>
+              <small id="tempMeta">正在检测温度传感器</small>
+            </div>
+            <div class="health-metric" id="metricDisk" data-level="good">
+              <div class="hm-top"><span>磁盘 C:</span><strong id="diskPct">--%</strong></div>
+              <div class="hm-bar"><i id="diskBar"></i></div>
+              <small id="diskMeta">读取中…</small>
+            </div>
+          </div>
+          <div class="core-bars" id="coreBars" aria-label="各核心 CPU 占用"></div>
+          <div class="health-issues" id="healthIssues" hidden></div>
+          <div class="health-alerts" id="healthAlerts" hidden></div>
+          <div class="health-foot">
+            <span id="healthUptime">已运行 --</span>
+            <span id="healthUpdated">等待更新</span>
+          </div>
+        </section>
+
+        <section class="card how-card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">HOW IT WORKS</p>
+              <h3>桌宠联动是怎么发生的？</h3>
+            </div>
+          </div>
+          <ol class="how-list">
+            <li>
+              <b>01</b>
+              <div><strong>实时读取会话</strong><span>只读监听 Claude、Codex、WorkBuddy、豆包、Antigravity 等 Agent 的会话与桥接事件，约每 0.5 秒同步一次</span></div>
+            </li>
+            <li>
+              <b>02</b>
+              <div><strong>头顶实时进度</strong><span>当前工具、思考状态、已完成步骤、文件改动实时显示在桌面上</span></div>
+            </li>
+            <li>
+              <b>03</b>
+              <div><strong>点击回到工作台</strong><span>点桌宠头顶胶囊或这里的按钮，随时查看实时详情</span></div>
+            </li>
+          </ol>
+        </section>
+
+        <section class="card api-card">
+          <div class="card-head">
+            <div>
+              <p class="card-kicker">CONNECT</p>
+              <h3>手动/外部汇报进度</h3>
+            </div>
+            <button class="copy-btn" id="btnCopyApi" type="button">
+              <span data-icon="copy"></span><span id="copyLabel">复制</span>
+            </button>
+          </div>
+          <pre class="code-block"><code id="apiCode"></code></pre>
+          <p class="api-hint">Claude 会话会自动实时同步；Codex / WorkBuddy / 豆包 / Antigravity 等 Agent 也可通过本地脚本或桥接事件实时汇报。</p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- 新建任务弹窗 -->
+    <div class="modal-layer" id="composerLayer" hidden>
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="composerTitle">
+        <button class="modal-close" id="composerClose" type="button" aria-label="关闭">
+          <span data-icon="x"></span>
+        </button>
+        <p class="card-kicker">NEW TASK</p>
+        <h2 id="composerTitle">派一个任务给 MOMO</h2>
+        <p class="modal-sub">写下你想完成的事，MOMO 会把它拆成 5 步，并把进度顶在桌面上。</p>
+
+        <label class="field-label" for="customTitle">任务名称</label>
+        <input class="text-input" id="customTitle" type="text" maxlength="60" placeholder="例如：整理本周客户访谈纪要" autocomplete="off">
+        <div class="quick-titles">
+          <span>试试：</span>
+          <button type="button" data-fill="整理本周客户访谈纪要">整理访谈纪要</button>
+          <button type="button" data-fill="做一份周末旅行预算表">旅行预算表</button>
+          <button type="button" data-fill="给新功能写一页发布说明">写发布说明</button>
+        </div>
+
+        <label class="field-label">或者，直接选一个演示任务</label>
+        <div class="preset-pick">
+          <button type="button" data-preset="feedback">
+            <span class="pp-ico t-feedback"><span data-icon="inbox"></span></span>
+            <span><strong>Q4 用户反馈洞察</strong><small>研究分析 · 5 步 · 约 48 秒</small></span>
+          </button>
+          <button type="button" data-preset="review">
+            <span class="pp-ico t-review"><span data-icon="pen"></span></span>
+            <span><strong>项目复盘会材料</strong><small>汇报筹备 · 5 步 · 约 45 秒</small></span>
+          </button>
+          <button type="button" data-preset="pricing">
+            <span class="pp-ico t-pricing"><span data-icon="layers"></span></span>
+            <span><strong>竞品定价对比</strong><small>竞品调研 · 5 步 · 约 50 秒</small></span>
+          </button>
+        </div>
+
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="composerCancel" type="button">再想想</button>
+          <button class="btn btn-navy" id="composerSubmit" type="button">
+            <span data-icon="sparkles"></span>交给 MOMO，开始！
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 角色与皮肤 -->
+    <div class="modal-layer" id="charModal" hidden>
+      <div class="modal char-modal" role="dialog" aria-modal="true" aria-labelledby="charModalTitle">
+        <button class="modal-close" id="charClose" type="button" aria-label="关闭">
+          <span data-icon="x"></span>
+        </button>
+        <p class="card-kicker">CHARACTER &amp; SKINS</p>
+        <h2 id="charModalTitle">角色与皮肤</h2>
+        <p class="modal-sub">切换内置角色与皮肤，或导入一张立绘创建自己的角色；切换立即生效、无需重启。</p>
+        <div class="char-grid" id="charGrid"></div>
+        <div class="char-create">
+          <h3>新建自定义角色</h3>
+          <div class="char-form-row">
+            <input class="text-input" id="charName" type="text" maxlength="20" placeholder="角色名字，例如：小橘" autocomplete="off">
+            <label class="btn btn-cream char-file-btn">
+              <span>选择图片</span>
+              <input id="charFile" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+            </label>
+            <button class="btn btn-navy" id="charCreateBtn" type="button">
+              <span data-icon="sparkles"></span>创建并使用
+            </button>
+          </div>
+          <p class="char-hint" id="charHint">推荐透明背景 PNG 立绘（正面、全身），最大 12MB；创建后会自动适配 440×680 桌宠舞台。</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- 设置中心 -->
+    <div class="modal-layer" id="settingsModal" hidden>
+      <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+        <button class="modal-close" id="settingsClose" type="button" aria-label="关闭设置">
+          <span data-icon="x"></span>
+        </button>
+        <p class="card-kicker">SETTINGS</p>
+        <h2 id="settingsTitle">设置中心</h2>
+        <p class="modal-sub">修改即时生效并自动保存；API Key 由系统加密保存，不会在界面中回显明文；支持 CC Switch 自动连接与多种 Agent 工具。</p>
+        <div class="settings-layout">
+          <nav class="settings-nav" id="settingsNav" aria-label="设置分类">
+            <button type="button" data-settings-tab="general" class="is-on">通用</button>
+            <button type="button" data-settings-tab="agents">Agent 接入</button>
+            <button type="button" data-settings-tab="approval">通知与审批</button>
+            <button type="button" data-settings-tab="ai">AI 助手</button>
+            <button type="button" data-settings-tab="alerts">健康告警</button>
+            <button type="button" data-settings-tab="focus">专注计时</button>
+            <button type="button" data-settings-tab="security">高级与隐私</button>
+          </nav>
+          <div class="settings-body" id="settingsBody"></div>
+        </div>
+        <p class="settings-hint" id="settingsHint"></p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" hidden></div>
+  </div>
+
+  <script src="../shared/icons.js"></script>
+  <script src="../shared/task-engine.js"></script>
+  <script src="../shared/bridge.js"></script>
+  <script src="task.js"></script>
+</body>
+</html>

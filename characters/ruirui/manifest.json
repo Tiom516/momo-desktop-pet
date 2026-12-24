@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "ruirui",
+  "name": "瑞瑞",
+  "version": "1.0.0",
+  "author": "builtin",
+  "description": "珊瑚橙、火焰鬃毛的小麒麟",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 247,
+    "height": 420,
+    "offsetX": 96,
+    "offsetY": 208
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 75,
+      "y": 196,
+      "w": 291,
+      "h": 456
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {},
+  "expressions": {},
+  "animations": {
+    "actionPreset": "builtin"
+  },
+  "particles": {
+    "palette": [
+      "#ff8a5c",
+      "#ffcf6e",
+      "#fff1c9"
+    ],
+    "shapes": [
+      "flames",
+      "clouds",
+      "stars"
+    ],
+    "enabled": true
+  },
+  "rig": {
+    "layers": [
+      {
+        "id": "aura",
+        "shape": "aura",
+        "x": 40,
+        "y": 185,
+        "w": 360,
+        "h": 480,
+        "z": "back",
+        "motion": "auraFloat",
+        "color": "#ffc386",
+        "duration": 3.4,
+        "opacity": 0.9
+      },
+      {
+        "id": "ring",
+        "shape": "ring",
+        "x": 86,
+        "y": 574,
+        "w": 268,
+        "h": 72,
+        "z": "back",
+        "motion": "ringPulse",
+        "color": "#ffcf6e",
+        "color2": "#ffe9b8",
+        "duration": 3.2
+      },
+      {
+        "id": "sparkle",
+        "shape": "sparkle",
+        "x": 40,
+        "y": 190,
+        "w": 360,
+        "h": 370,
+        "z": "front",
+        "motion": "sparkleTwinkle",
+        "color": "#fff0c2",
+        "duration": 2.7,
+        "delay": 0.25,
+        "opacity": 0.9
+      }
+    ]
+  },
+  "motions": {
+    "base": {
+      "idle": "bouncyIdle",
+      "working": "bouncyWork"
+    },
+    "actions": {
+      "dance": "trot",
+      "cheer": "roar",
+      "jump": "trot"
+    }
+  },
+  "lines": {
+    "greeting": [
+      "嘿！我是瑞瑞，好运小麒麟在此！",
+      "瑞瑞报到！点头顶胶囊就能看实时进度哦～"
+    ],
+    "workingAmbient": [
+      "小火苗燃起来了，正在认真推进！",
+      "好运buff加载中，进度稳稳的～",
+      "这一步交给我，放心！",
+      "再加把劲，马上就要好啦！"
+    ],
+    "done": [
+      "任务完成啦！好运buff给你加上～",
+      "搞定！瑞瑞给你吹个小火苗庆祝～"
+    ],
+    "pat": [
+      "嘿嘿，角角最痒了～",
+      "再摸一下下，好运+1！",
+      "唔…好舒服，铃铛都在响啦。"
+    ],
+    "feed": [
+      "哇，是给我的吗？",
+      "嗷呜～好吃！祥云都冒出来了～",
+      "谢谢投喂！瑞瑞能量满满！"
+    ],
+    "dance": [
+      "看我的小麒麟舞步！♪",
+      "哒哒哒，踏着小云跑起来～"
+    ],
+    "cheer": [
+      "好运buff送给你！你超棒的！",
+      "别急，一步一步来，瑞瑞陪着你！",
+      "今天也请多多相信自己呀～"
+    ],
+    "sleep": [
+      "那我靠着铃铛眯一小会儿…"
+    ],
+    "wake": [
+      "我醒啦！梦到好多好多好运～",
+      "唔…睡得好香，现在满血复活！"
+    ],
+    "drag": [
+      "呼…换个位置继续陪你！",
+      "这块地方风水不错，我就蹲这儿啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "鎏金瑞火",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "jade",
+      "name": "青玉麒麟",
+      "file": "skins/jade.json"
+    },
+    {
+      "id": "moon",
+      "name": "月白银霜",
+      "file": "skins/moon.json"
+    }
+  ],
+  "theme": {
+    "pink": "#ff8a5c",
+    "pinkDeep": "#e86a3c",
+    "sky": "#ffcf6e",
+    "skyDeep": "#e8a93b",
+    "lilac": "#ffe0b0",
+    "navy": "#3d2418",
+    "navy2": "#52321f",
+    "navy3": "#6b4229",
+    "ring": [
+      "#ff8a5c",
+      "#ffcf6e",
+      "#ffe9b8"
+    ],
+    "pillFrom": "#3f2618",
+    "pillTo": "#2a1810"
+  }
+}

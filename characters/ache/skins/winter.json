@@ -1,0 +1,34 @@
+{
+  "id": "winter",
+  "name": "冬夜红",
+  "overrides": {
+    "description": "红毛衣 + 小鹿角的冬夜阿澈",
+    "sprite": {
+      "file": "sprites/character-winter.png"
+    },
+    "theme": {
+      "pink": "#ff7f7f",
+      "pinkDeep": "#e05555",
+      "sky": "#ffe6b0",
+      "skyDeep": "#e8b860",
+      "lilac": "#ffd9c2",
+      "ring": [
+        "#ff7f7f",
+        "#ffe6b0",
+        "#ffffff"
+      ],
+      "pillFrom": "#4a1f24",
+      "pillTo": "#2f1216"
+    },
+    "lines": {
+      "greeting": [
+        "下雪啦！我是冬夜版阿澈，给你送好运～",
+        "红毛衣暖暖的，今晚也一起加油！"
+      ],
+      "workingAmbient": [
+        "冬夜很长，但我的干劲很足哦！",
+        "暖呼呼地推进中～"
+      ]
+    }
+  }
+}

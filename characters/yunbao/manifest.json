@@ -1,0 +1,189 @@
+{
+  "schemaVersion": 1,
+  "id": "yunbao",
+  "name": "云宝",
+  "version": "1.0.0",
+  "author": "builtin",
+  "description": "奶白冰蓝、捧着发光龙珠的小白龙",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 260,
+    "height": 440,
+    "offsetX": 90,
+    "offsetY": 188
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 68,
+      "y": 176,
+      "w": 304,
+      "h": 478
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {},
+  "expressions": {},
+  "animations": {
+    "actionPreset": "builtin"
+  },
+  "particles": {
+    "palette": [
+      "#bfe9ff",
+      "#8fd0ff",
+      "#ffffff"
+    ],
+    "shapes": [
+      "clouds",
+      "drops",
+      "orbs"
+    ],
+    "enabled": true
+  },
+  "rig": {
+    "layers": [
+      {
+        "id": "aura",
+        "shape": "aura",
+        "x": 30,
+        "y": 160,
+        "w": 380,
+        "h": 500,
+        "z": "back",
+        "motion": "auraFloat",
+        "color": "#9bdcff",
+        "duration": 3.6,
+        "opacity": 0.9
+      },
+      {
+        "id": "cloud",
+        "shape": "cloud",
+        "x": 70,
+        "y": 548,
+        "w": 300,
+        "h": 104,
+        "z": "back",
+        "motion": "cloudDrift",
+        "color": "#ffffff",
+        "duration": 4.4
+      },
+      {
+        "id": "sparkle",
+        "shape": "sparkle",
+        "x": 40,
+        "y": 170,
+        "w": 360,
+        "h": 390,
+        "z": "front",
+        "motion": "sparkleTwinkle",
+        "color": "#eaf9ff",
+        "duration": 2.6,
+        "delay": 0.3,
+        "opacity": 0.9
+      }
+    ]
+  },
+  "motions": {
+    "base": {
+      "idle": "floatIdle",
+      "working": "floatWork",
+      "sleep": "floatSleep"
+    },
+    "actions": {
+      "dance": "float",
+      "cheer": "roar",
+      "jump": "float"
+    }
+  },
+  "lines": {
+    "greeting": [
+      "呼——我是云宝，一朵会飞的小白龙～",
+      "云宝来啦！点我头顶的胶囊就能看实时进度哦。"
+    ],
+    "workingAmbient": [
+      "云朵托着我，正在认真推进中～",
+      "慢慢来，不着急，马上会好的。",
+      "龙珠亮亮的，进度也在往前走啦。",
+      "再等我一下下，云就散开啦。"
+    ],
+    "done": [
+      "任务完成啦！呼——给你撒一把小云朵～",
+      "搞定！云宝先给你鼓个掌～"
+    ],
+    "pat": [
+      "嘿嘿，角角要被你摸亮啦～",
+      "唔…像晒到云上的太阳。",
+      "再摸一下下，龙珠都要暖了～"
+    ],
+    "feed": [
+      "哇，是给我的吗？",
+      "嗷呜～甜甜的，灵力+1！",
+      "谢谢投喂！龙珠都更亮了～"
+    ],
+    "dance": [
+      "看我的腾云舞步～♪",
+      "呼——飘起来啦～"
+    ],
+    "cheer": [
+      "呼——风来了，你超棒的！",
+      "别怕，一步一步来，云宝陪着你。",
+      "今天也请多多相信自己呀～"
+    ],
+    "sleep": [
+      "那我蜷在云上眯一小会儿…"
+    ],
+    "wake": [
+      "我醒啦！刚刚梦到云海了～",
+      "唔…睡得好香，现在满血复活！"
+    ],
+    "drag": [
+      "呼…换个位置继续陪你！",
+      "这片云不错，我就停这儿啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "晴云白",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "night",
+      "name": "星夜紫",
+      "file": "skins/night.json"
+    },
+    {
+      "id": "sakura",
+      "name": "樱花粉",
+      "file": "skins/sakura.json"
+    }
+  ],
+  "theme": {
+    "pink": "#8fd0ff",
+    "pinkDeep": "#58b4f0",
+    "sky": "#bfe9ff",
+    "skyDeep": "#7cc7f5",
+    "lilac": "#d9f2ff",
+    "navy": "#1d3350",
+    "navy2": "#274465",
+    "navy3": "#35597f",
+    "ring": [
+      "#8fd0ff",
+      "#d9f2ff",
+      "#a7e8d6"
+    ],
+    "pillFrom": "#1f3957",
+    "pillTo": "#14263f"
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "night",
+  "name": "星夜霓虹",
+  "overrides": {
+    "description": "夜空霓虹配色的 MOMO",
+    "theme": {
+      "pink": "#8b7dff",
+      "pinkDeep": "#6d5df0",
+      "sky": "#4dd6c8",
+      "skyDeep": "#2fb8ae",
+      "lilac": "#ff9ec7",
+      "navy": "#141a33",
+      "navy2": "#20284f",
+      "navy3": "#2d386b",
+      "ring": [
+        "#846bff",
+        "#38e8d4",
+        "#ff9ec7"
+      ],
+      "pillFrom": "#242a55",
+      "pillTo": "#141a33"
+    },
+    "lines": {
+      "greeting": [
+        "夜色正好，我陪你安静地把这一件事做完～"
+      ],
+      "workingAmbient": [
+        "夜色里也在认真推进任务哦～",
+        "霓虹亮着，我把这一步做好。"
+      ]
+    }
+  }
+}
