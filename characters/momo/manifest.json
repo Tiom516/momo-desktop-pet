@@ -1,0 +1,198 @@
+{
+  "schemaVersion": 1,
+  "id": "momo",
+  "name": "MOMO",
+  "version": "2.0.0",
+  "author": "builtin",
+  "description": "戴藏蓝色棒球帽、穿奶油白卫衣的 3D Q 版男孩",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 244,
+    "height": 469,
+    "offsetX": 98,
+    "offsetY": 159
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 76,
+      "y": 150,
+      "w": 288,
+      "h": 496
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {
+    "eyeLeft": {
+      "x": 0.24,
+      "y": 0.33,
+      "w": 0.187,
+      "h": 0.077,
+      "kind": "lid-arc"
+    },
+    "eyeRight": {
+      "x": 0.569,
+      "y": 0.332,
+      "w": 0.183,
+      "h": 0.076,
+      "kind": "lid-arc"
+    },
+    "mouth": {
+      "x": 0.402,
+      "y": 0.42,
+      "w": 0.186,
+      "h": 0.052,
+      "kind": "open-smile"
+    },
+    "blushLeft": {
+      "x": 0.108,
+      "y": 0.396,
+      "w": 0.165,
+      "h": 0.076
+    },
+    "blushRight": {
+      "x": 0.662,
+      "y": 0.398,
+      "w": 0.165,
+      "h": 0.076
+    }
+  },
+  "expressions": {
+    "happy": {
+      "eyes": "arc",
+      "mouth": "smile",
+      "blush": 0.45
+    },
+    "shy": {
+      "eyes": "arc",
+      "mouth": "closed",
+      "blush": 0.9
+    },
+    "cheer": {
+      "eyes": "arc",
+      "mouth": "open",
+      "blush": 0.45
+    },
+    "eat": {
+      "eyes": "arc",
+      "mouth": "chew",
+      "blush": 0.45
+    },
+    "sleepy": {
+      "eyes": "closed",
+      "mouth": "closed",
+      "blush": 0.46
+    },
+    "wink": {
+      "eyes": "wink",
+      "mouth": "smile",
+      "blush": 0.56
+    }
+  },
+  "animations": {
+    "actionPreset": "builtin",
+    "idle": "builtin:idleBreathe",
+    "working": "builtin:workBob",
+    "paused": "builtin:pausedBreathe",
+    "sleep": "builtin:sleepSway"
+  },
+  "particles": {
+    "palette": [
+      "#ff7fae",
+      "#b49bff",
+      "#69b1ff"
+    ],
+    "enabled": true
+  },
+  "lines": {
+    "greeting": [
+      "嗨，我是 MOMO！今天也一起加油呀～",
+      "嗨，我是 MOMO！我会实时汇报工作进度，点我头顶的胶囊就能打开实时工作台～"
+    ],
+    "workingAmbient": [
+      "我在认真推进任务哦～",
+      "进度在慢慢往前走啦。",
+      "这一步交给我，放心～",
+      "再等我一下下，就快好了。",
+      "专注模式开启，帽檐都压低啦。"
+    ],
+    "done": [
+      "任务完成啦！快去看成果～"
+    ],
+    "pat": [
+      "嘿嘿，最喜欢被摸头啦～",
+      "再摸一下下…就一下！",
+      "帽檐要被你揉歪啦～",
+      "唔…好舒服，像晒到了太阳。"
+    ],
+    "feed": [
+      "哇，是给我的吗？",
+      "嗷呜～是草莓味的！能量 +1",
+      "谢谢投喂！甜甜的，正好补充灵感～"
+    ],
+    "dance": [
+      "看我的帽子舞步！♪"
+    ],
+    "cheer": [
+      "你超棒的！难题看到你都要绕道走～",
+      "深呼吸，一步一步来，我陪你！",
+      "今天也请多多相信自己呀～"
+    ],
+    "sleep": [
+      "那我眯一小会儿…有事就戳戳我"
+    ],
+    "wake": [
+      "我醒啦！刚刚梦到任务全部完成了～",
+      "唔…睡得好香！现在满血复活啦～"
+    ],
+    "drag": [
+      "呼…换个位置继续陪你！",
+      "这里视野不错，我就坐这儿啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "经典藏蓝",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "night",
+      "name": "星夜霓虹",
+      "file": "skins/night.json"
+    },
+    {
+      "id": "sunset",
+      "name": "落日暖橙",
+      "file": "skins/sunset.json"
+    }
+  ],
+  "theme": {
+    "pink": "#ff88b8",
+    "pinkDeep": "#f0679e",
+    "sky": "#73b4ff",
+    "skyDeep": "#4b8fe6",
+    "lilac": "#b7a4ff",
+    "navy": "#1e294d",
+    "navy2": "#283563",
+    "navy3": "#35457b",
+    "ring": [
+      "#ff8fbd",
+      "#b8a4ff",
+      "#6fb8ff"
+    ],
+    "pillFrom": "#232f58",
+    "pillTo": "#17203f"
+  }
+}

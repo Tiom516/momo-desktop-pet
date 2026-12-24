@@ -1,0 +1,148 @@
+/*
+ * 多 Agent 中枢测试：
+ *  - Claude 会话 + Codex JSONL + WorkBuddy 工作区 + 豆包/Antigravity 桥接事件
+ *  - 多会话列表、置顶跟随、等待审批 override、费用估算
+ * 运行：node scripts/test-agent-hub.js
+ */
+'use strict';
+
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const { AgentHub } = require('../electron/agent/agent-hub');
+
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'momo-hub-test-'));
+function check(name, ok, extra) {
+  console.log((ok ? 'PASS ' : 'FAIL ') + name + (extra ? ' — ' + extra : ''));
+  if (!ok) process.exitCode = 1;
+}
+function writeJsonl(file, rows) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, rows.map((r) => JSON.stringify(r)).join('\n') + '\n', 'utf8');
+}
+const nowIso = () => new Date().toISOString();
+
+// 1) Claude 临时会话
+const claudeDir = path.join(tmp, 'claude');
+const sid = 'claude-test-1';
+fs.mkdirSync(path.join(claudeDir, 'sessions'), { recursive: true });
+fs.writeFileSync(path.join(claudeDir, 'sessions', process.pid + '.json'), JSON.stringify({
+  pid: process.pid, sessionId: sid, cwd: 'F:\\ClaudeProj', name: 'claude-proj', status: 'busy', updatedAt: Date.now()
+}));
+writeJsonl(path.join(claudeDir, 'projects', 'F--ClaudeProj', sid + '.jsonl'), [
+  { type: 'user', sessionId: sid, cwd: 'F:\\ClaudeProj', timestamp: nowIso(), message: { role: 'user', content: 'Claude 测试任务' } },
+  {
+    type: 'assistant', sessionId: sid, timestamp: nowIso(),
+    message: {
+      role: 'assistant', model: 'claude-test', content: [{ type: 'tool_use', id: 'c-tool-1', name: 'Read', input: { file_path: 'a.js' } }],
+      stop_reason: 'tool_use', usage: { input_tokens: 100, cache_read_input_tokens: 200, output_tokens: 50 }
+    }
+  }
+]);
+
+// 2) Codex 临时会话
+const codexDir = path.join(tmp, 'codex');
+const codexFile = path.join(codexDir, 'sessions', '2026', '12', '24', 'rollout-1.jsonl');
+writeJsonl(codexFile, [
+  { timestamp: nowIso(), type: 'session_meta', payload: { id: 'codex-sess-1', cwd: 'F:\\CodexProj', model: 'codex-test-model' } },
+  { timestamp: nowIso(), type: 'event_msg', payload: { type: 'user_message', message: 'Codex 测试任务' } },
+  { timestamp: nowIso(), type: 'response_item', payload: { type: 'function_call', call_id: 'cf-1', name: 'apply_patch', arguments: JSON.stringify({ patch: '*** Update File: src/app.js\n' }) } },
+  { timestamp: nowIso(), type: 'response_item', payload: { type: 'function_call_output', call_id: 'cf-1', output: 'ok' } },
+  { timestamp: nowIso(), type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { input_tokens: 1000, cached_input_tokens: 500, output_tokens: 200 } } } },
+  { timestamp: nowIso(), type: 'event_msg', payload: { type: 'task_complete' } }
+]);
+
+// 3) WorkBuddy 临时工作区
+const wbRoot = path.join(tmp, 'workbuddy');
+const wbDir = path.join(wbRoot, '2026-12-24-demo');
+fs.mkdirSync(path.join(wbDir, '.workbuddy', 'memory'), { recursive: true });
+fs.writeFileSync(path.join(wbDir, '.workbuddy', 'memory', '2026-12-24.md'), '# 2026-12-24\n- 完成 WorkBuddy 演示任务\n', 'utf8');
+fs.writeFileSync(path.join(wbDir, 'output.txt'), 'demo output', 'utf8');
+
+const pricing = { currency: 'CNY', models: { 'codex-test-model': { input: 1, output: 2, cacheRead: 0.5, cacheWrite: 1 } } };
+const agentSettings = { agents: { claude: { enabled: true, notify: true }, codex: { enabled: true, notify: true }, workbuddy: { enabled: true, notify: true }, doubao: { enabled: true, notify: true }, antigravity: { enabled: true, notify: true }, bridge: { enabled: true, notify: true } } };
+const hub = new AgentHub({
+  userDataPath: tmp, claudeDir: claudeDir, codexDir: codexDir, workbuddyRoot: wbRoot,
+  pricing: pricing, claudePollMs: 999999, codexPollMs: 999999, workbuddyPollMs: 999999, approvalHeuristicMs: 999999,
+  getSettings: () => agentSettings
+});
+let lastUpdate = null;
+hub.on('update', (u) => { lastUpdate = u; });
+hub.claudeWatcher.tick();
+hub.codexAdapter.tick();
+hub.workbuddyAdapter.tick();
+hub.emitAll();
+
+let sessions = hub.getSessions();
+const claudeS = sessions.find((s) => s.agentId === 'claude');
+const codexS = sessions.find((s) => s.agentId === 'codex');
+const wbS = sessions.find((s) => s.agentId === 'workbuddy');
+check('claude session discovered via hub', !!(claudeS && claudeS.title === 'Claude 测试任务'), claudeS && claudeS.title);
+check('codex jsonl parsed (title/tool/steps/outputs)', !!(codexS && codexS.agentLabel === 'Codex' && codexS.title === 'Codex 测试任务' && codexS.stepsCompleted === 1 && codexS.outputs.some((o) => o.indexOf('app.js') >= 0)),
+  codexS ? JSON.stringify({ title: codexS.title, steps: codexS.stepsCompleted, outputs: codexS.outputs, status: codexS.status }) : 'none');
+check('codex tokens + estimated cost computed', !!(codexS && codexS.tokens.inputTotal === 1000 && codexS.tokens.cacheReadTotal === 500 && codexS.tokens.outputTotal === 200 && codexS.cost && codexS.cost.estimated > 0),
+  codexS && codexS.cost ? JSON.stringify({ tokens: codexS.tokens, cost: codexS.cost }) : 'none');
+check('workbuddy workspace activity adapter works', !!(wbS && wbS.agentLabel === 'WorkBuddy' && wbS.confidence === 'low'), wbS && wbS.phaseDetail);
+
+// 4) Bridge events: 豆包 + Antigravity + approval
+hub.ingestEvent({ agentId: 'doubao', sessionId: 'db-1', type: 'prompt.submitted', payload: { title: '豆包对话测试', project: '豆包', cwd: 'web', windowTitle: 'Doubao' } });
+hub.ingestEvent({ agentId: 'doubao', sessionId: 'db-1', type: 'tool.started', payload: { id: 't1', name: 'WebSearch', input: { query: '桌面宠物' } } });
+hub.ingestEvent({ agentId: 'doubao', sessionId: 'db-1', type: 'tool.finished', payload: { id: 't1' } });
+hub.ingestEvent({ agentId: 'doubao', sessionId: 'db-1', type: 'todo.updated', payload: { todos: [{ id: 1, content: '整理结果', status: 'completed' }, { id: 2, content: '输出回复', status: 'in_progress' }] } });
+hub.ingestEvent({ agentId: 'antigravity', sessionId: 'ag-1', type: 'prompt.submitted', payload: { title: 'Antigravity 任务', project: 'Antigravity' } });
+hub.ingestEvent({ agentId: 'antigravity', sessionId: 'ag-1', type: 'approval.requested', payload: { id: 'ag-ap-1', title: '允许执行命令 npm test', detail: 'bash', tool: 'Bash' } });
+
+sessions = hub.getSessions();
+const dbS = sessions.find((s) => s.agentId === 'doubao');
+const agS = sessions.find((s) => s.agentId === 'antigravity');
+check('doubao session with todo/progress/generic tool', !!(dbS && dbS.agentLabel === '豆包' && dbS.progressKnown === true && dbS.progress === 50 && dbS.stepsCompleted === 1),
+  dbS ? JSON.stringify({ p: dbS.progress, known: dbS.progressKnown, steps: dbS.stepsCompleted }) : 'none');
+check('antigravity approval event puts session awaiting', !!(agS && agS.status === 'awaiting_approval' && agS.approval && agS.approval.source === 'event' && agS.agentLabel === 'Antigravity'),
+  agS ? JSON.stringify({ status: agS.status, ap: agS.approval }) : 'none');
+const activeNow = hub.getActiveState();
+check('active state exposes pendingApprovals', !!(activeNow.pendingApprovals && activeNow.pendingApprovals.length >= 1 && activeNow.pendingApprovals.some((p) => p.agentId === 'antigravity')),
+  activeNow.pendingApprovals ? JSON.stringify(activeNow.pendingApprovals.map((p) => p.agentLabel + ':' + p.sessionKey)) : 'none');
+
+// 5) pin session
+hub.pinSession('doubao:db-1');
+check('pinSession switches active follow session', hub.getActiveState().sessionKey === 'doubao:db-1', hub.getActiveState().sessionKey);
+const focus = hub.focusInfo('doubao:db-1');
+check('focusInfo carries window hint', !!(focus && focus.titlePattern === 'Doubao'), JSON.stringify(focus));
+
+// 6) resolve approval -> working
+hub.ingestEvent({ agentId: 'antigravity', sessionId: 'ag-1', type: 'approval.resolved', payload: {} });
+const agS2 = hub.getSessions().find((s) => s.agentId === 'antigravity');
+check('approval.resolved resumes session', !!(agS2 && agS2.status === 'working' && !agS2.approval), agS2 && agS2.status);
+
+// 7) Claude explicit approval override + clear
+hub.ingestEvent({ agentId: 'claude', sessionId: sid, type: 'approval.requested', payload: { id: 'cl-ap-1', title: '允许编辑文件', detail: 'a.js', tool: 'Edit' } });
+let claudeActive = hub.getSessions().find((s) => s.agentId === 'claude');
+check('claude approval override (hook/event) works', !!(claudeActive && claudeActive.status === 'awaiting_approval' && claudeActive.approval && claudeActive.approval.source === 'event'),
+  claudeActive && JSON.stringify({ status: claudeActive.status, ap: claudeActive.approval }));
+hub.ingestEvent({ agentId: 'claude', sessionId: sid, type: 'approval.resolved', payload: {} });
+claudeActive = hub.getSessions().find((s) => s.agentId === 'claude');
+check('claude approval override cleared on resolved', !!(claudeActive && claudeActive.status !== 'awaiting_approval'), claudeActive && claudeActive.status);
+
+// 8) adapters info + failure session
+hub.ingestEvent({ agentId: 'doubao', sessionId: 'db-1', type: 'tool.failed', payload: { id: 't2', error: '网络请求失败' } });
+const dbS2 = hub.getSessions().find((s) => s.agentId === 'doubao');
+check('tool failure recorded', !!(dbS2 && dbS2.errorCount === 1 && dbS2.lastError && /网络请求失败/.test(dbS2.lastError.message)), dbS2 && JSON.stringify(dbS2.lastError));
+// agent enable/disable settings filter sessions
+agentSettings.agents.doubao.enabled = false;
+hub.refresh();
+check('disabled agent is hidden from sessions + active', !hub.getSessions().some((s) => s.agentId === 'doubao') && !hub.getActiveState().pendingApprovals.some((p) => p.agentId === 'doubao'),
+  hub.getSessions().map((s) => s.agentId).join(','));
+agentSettings.agents.doubao.enabled = true;
+hub.refresh();
+check('re-enabled agent returns to sessions', hub.getSessions().some((s) => s.agentId === 'doubao'), hub.getSessions().map((s) => s.agentId).join(','));
+const infos = hub.getAdaptersInfo().map((a) => a.id);
+check('adapter info lists all agents', ['claude', 'codex', 'workbuddy', 'antigravity', 'doubao', 'bridge'].every((id) => infos.indexOf(id) >= 0), infos.join(','));
+
+hub.stop();
+fs.rmSync(tmp, { recursive: true, force: true });
+setTimeout(() => {
+  console.log('\n--- RESULT ---');
+  const failed = process.exitCode ? 1 : 0;
+  console.log(failed ? 'SOME TESTS FAILED' : 'ALL HUB TESTS PASSED');
+  process.exit(failed);
+}, 50);

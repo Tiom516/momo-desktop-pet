@@ -1,0 +1,29 @@
+{
+  "id": "sunset",
+  "name": "落日暖橙",
+  "overrides": {
+    "description": "落日暖橙配色的 MOMO",
+    "theme": {
+      "pink": "#ff9a62",
+      "pinkDeep": "#ef7040",
+      "sky": "#ffd36b",
+      "skyDeep": "#e9a93a",
+      "lilac": "#ffb38a",
+      "navy": "#3a2233",
+      "navy2": "#4b2d3d",
+      "navy3": "#6b4152",
+      "ring": [
+        "#ff9a62",
+        "#ffd36b",
+        "#ff7fae"
+      ],
+      "pillFrom": "#3a2b45",
+      "pillTo": "#241a2e"
+    },
+    "lines": {
+      "greeting": [
+        "傍晚好呀，今天辛苦啦，剩下的我陪你～"
+      ]
+    }
+  }
+}

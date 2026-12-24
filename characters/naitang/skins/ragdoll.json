@@ -1,0 +1,37 @@
+{
+  "id": "ragdoll",
+  "name": "布偶蓝",
+  "overrides": {
+    "description": "灰蓝重点色 + 蓝蝴蝶结的布偶奶糖",
+    "sprite": {
+      "file": "sprites/character-ragdoll.png"
+    },
+    "theme": {
+      "pink": "#8fb4e8",
+      "pinkDeep": "#5f8ed0",
+      "sky": "#d9e6ff",
+      "skyDeep": "#9fb8ee",
+      "lilac": "#eef4ff",
+      "navy": "#1f2a44",
+      "navy2": "#2c3a5c",
+      "navy3": "#3d4f78",
+      "ring": [
+        "#8fb4e8",
+        "#d9e6ff",
+        "#ffe6c8"
+      ],
+      "pillFrom": "#243356",
+      "pillTo": "#18233f"
+    },
+    "lines": {
+      "greeting": [
+        "喵～我是布偶奶糖，蓝色的眼睛是不是很漂亮呀？",
+        "软乎乎的布偶奶糖来啦，请多摸摸我喵～"
+      ],
+      "workingAmbient": [
+        "蓝眼睛认真盯着进度喵～",
+        "尾巴轻轻摆，一切顺利喵。"
+      ]
+    }
+  }
+}

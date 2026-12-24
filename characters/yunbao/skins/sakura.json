@@ -1,0 +1,37 @@
+{
+  "id": "sakura",
+  "name": "樱花粉",
+  "overrides": {
+    "description": "樱花粉身 + 玫瑰金珠的春日云宝",
+    "sprite": {
+      "file": "sprites/character-sakura.png"
+    },
+    "theme": {
+      "pink": "#ffa8c8",
+      "pinkDeep": "#f07fa6",
+      "sky": "#ffe1b0",
+      "skyDeep": "#e8b97a",
+      "lilac": "#fff0e0",
+      "navy": "#3d2433",
+      "navy2": "#4f3044",
+      "navy3": "#653e58",
+      "ring": [
+        "#ffa8c8",
+        "#ffe1b0",
+        "#fff0e0"
+      ],
+      "pillFrom": "#44283a",
+      "pillTo": "#2d1826"
+    },
+    "lines": {
+      "greeting": [
+        "春风把花瓣吹来啦，我是樱花云宝～",
+        "粉粉的云朵，软软的心情～"
+      ],
+      "workingAmbient": [
+        "花瓣飘呀飘，进度也慢慢走～",
+        "春天在陪你加班哦～"
+      ]
+    }
+  }
+}

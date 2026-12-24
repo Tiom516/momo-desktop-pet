@@ -1,0 +1,37 @@
+{
+  "id": "moon",
+  "name": "月白银霜",
+  "overrides": {
+    "description": "月白银身 + 冰蓝火焰的瑞瑞",
+    "sprite": {
+      "file": "sprites/character-moon.png"
+    },
+    "theme": {
+      "pink": "#9fc4ff",
+      "pinkDeep": "#6f9ce8",
+      "sky": "#ffe6a3",
+      "skyDeep": "#e8c46a",
+      "lilac": "#eaf2ff",
+      "navy": "#1c2a44",
+      "navy2": "#283a5c",
+      "navy3": "#364d78",
+      "ring": [
+        "#9fc4ff",
+        "#eaf2ff",
+        "#ffe6a3"
+      ],
+      "pillFrom": "#1f3050",
+      "pillTo": "#141f35"
+    },
+    "lines": {
+      "greeting": [
+        "月白银霜的瑞瑞，踏着月光来啦～",
+        "把月光和好运一起送给你～"
+      ],
+      "workingAmbient": [
+        "冰蓝的火苗静静燃烧，进度稳稳的～",
+        "像月光一样，安静地把事情做好。"
+      ]
+    }
+  }
+}

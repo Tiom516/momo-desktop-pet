@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "MOMO 豆包桥接",
+  "version": "1.0.0",
+  "description": "把豆包网页端对话状态上报给本地 MOMO 桌宠 (127.0.0.1:47321/event)",
+  "host_permissions": ["http://127.0.0.1:47321/*"],
+  "content_scripts": [
+    {
+      "matches": ["https://www.doubao.com/*", "https://doubao.com/*"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ]
+}

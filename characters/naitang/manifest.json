@@ -1,0 +1,176 @@
+{
+  "schemaVersion": 1,
+  "id": "naitang",
+  "name": "奶糖",
+  "version": "1.0.0",
+  "author": "builtin",
+  "description": "奶油橘白、戴蝴蝶结铃铛的小猫",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 260,
+    "height": 400,
+    "offsetX": 90,
+    "offsetY": 228
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 68,
+      "y": 216,
+      "w": 304,
+      "h": 436
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {},
+  "expressions": {},
+  "animations": {
+    "actionPreset": "builtin"
+  },
+  "particles": {
+    "palette": [
+      "#ffb37a",
+      "#ffd9b0",
+      "#ff8fae"
+    ],
+    "shapes": [
+      "paws",
+      "yarns",
+      "hearts"
+    ],
+    "enabled": true
+  },
+  "rig": {
+    "layers": [
+      {
+        "id": "aura",
+        "shape": "aura",
+        "x": 45,
+        "y": 225,
+        "w": 350,
+        "h": 430,
+        "z": "back",
+        "motion": "auraFloat",
+        "color": "#ffd0a6",
+        "duration": 3.2,
+        "opacity": 0.85
+      },
+      {
+        "id": "sparkle",
+        "shape": "sparkle",
+        "x": 40,
+        "y": 230,
+        "w": 360,
+        "h": 350,
+        "z": "front",
+        "motion": "sparkleTwinkle",
+        "color": "#fff0d8",
+        "duration": 2.4,
+        "delay": 0.2,
+        "opacity": 0.85
+      }
+    ]
+  },
+  "motions": {
+    "base": {
+      "idle": "bouncyIdle",
+      "working": "bouncyWork"
+    },
+    "actions": {
+      "dance": "roll",
+      "cheer": "stretch",
+      "pat": "purr"
+    }
+  },
+  "lines": {
+    "greeting": [
+      "喵～我是奶糖，今天也请多摸摸我呀。",
+      "奶糖来啦！点我头顶的胶囊就能看实时进度喵～"
+    ],
+    "workingAmbient": [
+      "喵呜，我在认真看着进度哦～",
+      "尾巴摇摇，一切顺利喵。",
+      "再等我一下下，马上就完成啦～",
+      "专心中，铃铛都安静了喵。"
+    ],
+    "done": [
+      "喵！完成啦，快去看看成果吧～",
+      "任务搞定！给我一条小鱼干当奖励喵～"
+    ],
+    "pat": [
+      "喵～摸这里，对，就是这里。",
+      "呼噜呼噜…好舒服喵。",
+      "再摸一下，我就原谅你啦喵～"
+    ],
+    "feed": [
+      "喵！是给我的小鱼干吗？",
+      "啊呜～真好吃喵！",
+      "谢谢投喂！奶糖能量满满～"
+    ],
+    "dance": [
+      "看我的猫猫打滚舞步～♪",
+      "尾巴甩一甩，转个圈圈喵～"
+    ],
+    "cheer": [
+      "喵！你超棒的，喵呜！",
+      "慢慢来，奶糖陪着你喵～",
+      "今天也要开开心心的喵～"
+    ],
+    "sleep": [
+      "喵…那我蜷成一团睡一小会儿…"
+    ],
+    "wake": [
+      "喵！我醒啦，精神满满～",
+      "呼噜…刚刚梦到好多小鱼干～"
+    ],
+    "drag": [
+      "喵～换个位置继续趴着陪你！",
+      "这里软软的，我就窝这儿啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "奶糖橘",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "ragdoll",
+      "name": "布偶蓝",
+      "file": "skins/ragdoll.json"
+    },
+    {
+      "id": "black",
+      "name": "黑糖芝麻",
+      "file": "skins/black.json"
+    }
+  ],
+  "theme": {
+    "pink": "#ffb37a",
+    "pinkDeep": "#ef8f52",
+    "sky": "#ffd9b0",
+    "skyDeep": "#e8b07a",
+    "lilac": "#ffe8cf",
+    "navy": "#3a2a20",
+    "navy2": "#4d392c",
+    "navy3": "#654b3a",
+    "ring": [
+      "#ffb37a",
+      "#ffd9b0",
+      "#fff1dc"
+    ],
+    "pillFrom": "#3b2a20",
+    "pillTo": "#291c15"
+  }
+}

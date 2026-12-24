@@ -1,0 +1,9 @@
+{
+  "_note": "示例价格表，仅作演示，请按你的实际账单修改；复制到 %APPDATA%\\momo-desktop-pet\\model-pricing.json 后生效。单位：每百万 tokens。",
+  "currency": "CNY",
+  "models": {
+    "claude-sonnet-5": { "input": 20, "output": 100, "cacheRead": 2, "cacheWrite": 25 },
+    "claude-opus-5": { "input": 100, "output": 500, "cacheRead": 10, "cacheWrite": 125 },
+    "codex-test-model": { "input": 10, "output": 40, "cacheRead": 1, "cacheWrite": 10 }
+  }
+}

@@ -1,0 +1,175 @@
+{
+  "schemaVersion": 1,
+  "id": "ache",
+  "name": "阿澈",
+  "version": "1.0.0",
+  "author": "builtin",
+  "description": "星星发夹 + 蓝白棒球外套的 3D Q 版男孩",
+  "stage": {
+    "width": 440,
+    "height": 680,
+    "anchor": "bottom-center"
+  },
+  "engine": "css-patches",
+  "sprite": {
+    "file": "sprites/character.png",
+    "width": 220,
+    "height": 468,
+    "offsetX": 110,
+    "offsetY": 160
+  },
+  "avatar": {
+    "file": "sprites/avatar.png"
+  },
+  "interaction": {
+    "hitArea": {
+      "x": 88,
+      "y": 148,
+      "w": 264,
+      "h": 500
+    },
+    "dragAnchor": [
+      0.5,
+      0.94
+    ]
+  },
+  "facePatches": {},
+  "expressions": {},
+  "animations": {
+    "actionPreset": "builtin"
+  },
+  "particles": {
+    "palette": [
+      "#5fb4ff",
+      "#ffd166",
+      "#9be3c9"
+    ],
+    "shapes": [
+      "stars",
+      "planes",
+      "sparkles"
+    ],
+    "enabled": true
+  },
+  "rig": {
+    "layers": [
+      {
+        "id": "aura",
+        "shape": "aura",
+        "x": 50,
+        "y": 150,
+        "w": 340,
+        "h": 520,
+        "z": "back",
+        "motion": "auraFloat",
+        "color": "#8fc7ff",
+        "duration": 3.8,
+        "opacity": 0.88
+      },
+      {
+        "id": "sparkle",
+        "shape": "sparkle",
+        "x": 40,
+        "y": 150,
+        "w": 360,
+        "h": 420,
+        "z": "front",
+        "motion": "sparkleTwinkle",
+        "color": "#fff3c4",
+        "duration": 2.7,
+        "delay": 0.2,
+        "opacity": 0.9
+      }
+    ]
+  },
+  "motions": {
+    "base": {
+      "idle": "bouncyIdle",
+      "working": "bouncyWork"
+    },
+    "actions": {
+      "dance": "skate",
+      "cheer": "highfive"
+    }
+  },
+  "lines": {
+    "greeting": [
+      "嘿！我是阿澈，冲呀！今天的小任务交给我！",
+      "阿澈报到！点头顶胶囊，进度一目了然～"
+    ],
+    "workingAmbient": [
+      "进度条在往前冲啦！",
+      "这一步稳稳的，别担心～",
+      "让我再加把劲，马上搞定！",
+      "专注中！星星发夹都亮起来了。"
+    ],
+    "done": [
+      "搞定！任务完成，击个掌吧！",
+      "耶！收工，快去看看成果～"
+    ],
+    "pat": [
+      "嘿嘿，头发要被你揉乱啦～",
+      "谢啦！能量补充完毕！",
+      "再摸一下，我就更有干劲了！"
+    ],
+    "feed": [
+      "哇，是给我的吗？谢啦！",
+      "嗷呜～好吃！能量+1！",
+      "甜食让我灵感爆棚！"
+    ],
+    "dance": [
+      "看我的滑板舞步！♪",
+      "左右摇摆，滑起来～"
+    ],
+    "cheer": [
+      "冲呀！你超厉害的！",
+      "别担心，一步一步来准行！",
+      "我陪你一起，加油加油！"
+    ],
+    "sleep": [
+      "那我靠着包眯一小会儿…"
+    ],
+    "wake": [
+      "我醒啦！满血复活，继续冲！",
+      "呼…睡得好香！"
+    ],
+    "drag": [
+      "呼…换个位置继续陪你！",
+      "这里视野不错，我就位啦～"
+    ]
+  },
+  "skins": [
+    {
+      "id": "default",
+      "name": "晴空蓝",
+      "file": "skins/default.json"
+    },
+    {
+      "id": "mint",
+      "name": "极光绿",
+      "file": "skins/mint.json"
+    },
+    {
+      "id": "winter",
+      "name": "冬夜红",
+      "file": "skins/winter.json"
+    }
+  ],
+  "theme": {
+    "pink": "#5fb4ff",
+    "pinkDeep": "#2f8de0",
+    "sky": "#ffd166",
+    "skyDeep": "#e8a93b",
+    "lilac": "#9be3c9",
+    "navy": "#1f2c4a",
+    "navy2": "#2a3a62",
+    "navy3": "#384b7c",
+    "ring": [
+      "#5fb4ff",
+      "#ffd166",
+      "#9be3c9"
+    ],
+    "pillFrom": "#22335a",
+    "pillTo": "#16223f"
+  }
+}

@@ -1,0 +1,37 @@
+{
+  "id": "night",
+  "name": "星夜睡衣",
+  "overrides": {
+    "description": "抱着小月亮的星夜睡衣桃桃",
+    "sprite": {
+      "file": "sprites/character-night.png"
+    },
+    "theme": {
+      "pink": "#b79cff",
+      "pinkDeep": "#8f74f0",
+      "sky": "#ffb3d1",
+      "skyDeep": "#f58fb8",
+      "lilac": "#ffe1a8",
+      "ring": [
+        "#b79cff",
+        "#ffc3dd",
+        "#ffe1a8"
+      ],
+      "pillFrom": "#2c2450",
+      "pillTo": "#1c1638"
+    },
+    "lines": {
+      "greeting": [
+        "夜色软软的…桃桃抱着月亮来陪你啦～",
+        "嘘——晚风很轻，我陪你慢慢做完这一件事。"
+      ],
+      "workingAmbient": [
+        "星星亮着，我陪你把这一步做好。",
+        "夜里也要认真推进，但记得早点休息哦～"
+      ],
+      "sleep": [
+        "月亮抱着我…我眯一小会儿…"
+      ]
+    }
+  }
+}

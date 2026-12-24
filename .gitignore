@@ -1,0 +1,25 @@
+# 依赖与构建产物
+node_modules/
+dist/
+out/
+release/
+*.tgz
+
+# 运行日志与临时文件
+*.log
+processed_image_*
+start-*
+electron-*
+
+# 本地个人数据 / 非发布素材
+.workbuddy/
+screenshots/
+assets/raw/
+bridge/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp

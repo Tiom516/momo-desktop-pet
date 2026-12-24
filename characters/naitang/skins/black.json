@@ -1,0 +1,37 @@
+{
+  "id": "black",
+  "name": "黑糖芝麻",
+  "overrides": {
+    "description": "黑芝麻毛 + 粉蝴蝶结的黑糖奶糖",
+    "sprite": {
+      "file": "sprites/character-black.png"
+    },
+    "theme": {
+      "pink": "#ffb3c7",
+      "pinkDeep": "#ef8aa8",
+      "sky": "#e8d0b8",
+      "skyDeep": "#b89b85",
+      "lilac": "#ffe0e6",
+      "navy": "#221c22",
+      "navy2": "#322930",
+      "navy3": "#453840",
+      "ring": [
+        "#ffb3c7",
+        "#e8c8a8",
+        "#ffffff"
+      ],
+      "pillFrom": "#2b2228",
+      "pillTo": "#1b1519"
+    },
+    "lines": {
+      "greeting": [
+        "喵！我是黑糖芝麻，别看黑，其实超甜的！",
+        "黑糖奶糖来啦，眼睛亮得像琥珀喵～"
+      ],
+      "workingAmbient": [
+        "黑糖在暗处默默发光，进度稳稳的喵～",
+        "尾巴尖轻轻晃，一切顺利喵。"
+      ]
+    }
+  }
+}

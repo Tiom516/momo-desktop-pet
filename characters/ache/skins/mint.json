@@ -1,0 +1,30 @@
+{
+  "id": "mint",
+  "name": "极光绿",
+  "overrides": {
+    "description": "薄荷绿连帽卫衣的极光阿澈",
+    "sprite": {
+      "file": "sprites/character-mint.png"
+    },
+    "theme": {
+      "pink": "#6fd6a8",
+      "pinkDeep": "#3fb585",
+      "sky": "#bfe9ff",
+      "skyDeep": "#7cc7f5",
+      "lilac": "#e6ffd9",
+      "ring": [
+        "#6fd6a8",
+        "#c8f5b0",
+        "#8fd8ff"
+      ],
+      "pillFrom": "#1f3f38",
+      "pillTo": "#142a26"
+    },
+    "lines": {
+      "greeting": [
+        "嘿！换上薄荷卫衣，今天也冲呀！",
+        "极光绿的阿澈来啦，点胶囊看进度～"
+      ]
+    }
+  }
+}
