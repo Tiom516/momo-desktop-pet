@@ -8,7 +8,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { ClaudeWatcher, TranscriptParser, DONE_GRACE_MS } = require('../electron/claude-watcher');
+const { ClaudeWatcher, TranscriptParser, DONE_GRACE_MS, PENDING_STALL_MS, ABANDON_SETTLE_MS } = require('../electron/claude-watcher');
 
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'momo-watcher-test-'));
 const claudeDir = path.join(tmpRoot, '.claude');
@@ -255,6 +255,85 @@ function tick() { watcher.tick(); return latest; }
   const dLater = dp.getState(doneMeta, { now: dNow + DONE_GRACE_MS + 1000 });
   check('recently completed task shows done', dRecent.status === 'done' && dRecent.progress === 100, dRecent.status + ' ' + dRecent.progress);
   check('completed task returns to idle after grace (no lingering task)', dLater.status === 'idle' && dLater.taskId === null && dLater.logs.length === 0, dLater.status + ' | ' + dLater.phaseLabel);
+
+  // 5) 启发式只产出 approvalHint 弱提示：不改写 status、不进入审批；长耗时工具阈值延长
+  const hintDir = path.join(extraDir, 'hint');
+  fs.mkdirSync(hintDir, { recursive: true });
+  const hBase = Date.now() - 200000;
+  const hintBashFile = path.join(hintDir, 'hint-bash.jsonl');
+  fs.writeFileSync(hintBashFile, [
+    { type: 'user', sessionId: 'sess-hint', timestamp: ISO(hBase), message: { role: 'user', content: '轮询 CI 状态' } },
+    { type: 'assistant', sessionId: 'sess-hint', timestamp: ISO(hBase + 1000), message: { role: 'assistant', model: 'm', content: [{ type: 'tool_use', id: 'hb-1', name: 'Bash', input: { command: 'npm test', description: '运行测试' } }], stop_reason: 'tool_use' } }
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  const hMeta = { sessionId: 'sess-hint', cwd: 'F:\\Demo', status: 'busy', updatedAt: hBase + 1000 };
+  const hbp = new TranscriptParser(hintBashFile);
+  const hSoon = hbp.getState(hMeta, { now: hBase + 1000 + 30000, approvalHeuristicMs: 25000 });
+  check('pending Bash at 30s stays working (long tool threshold)', hSoon.status === 'working' && !hSoon.approval && !hSoon.approvalHint, hSoon.status + ' | ' + JSON.stringify(hSoon.approvalHint));
+  const hLater = hbp.getState(hMeta, { now: hBase + 1000 + 130000, approvalHeuristicMs: 25000 });
+  check('long silent Bash emits advisory approvalHint without awaiting status', hLater.status === 'working' && hLater.approval === null && hLater.approvalHint && hLater.approvalHint.confidence === 'low' && hLater.approvalHint.advisory === true && hLater.capabilities.approvals === 'hint',
+    hLater.status + ' | ' + JSON.stringify(hLater.approvalHint));
+  check('stalled fires after PENDING_STALL_MS with no activity', (() => {
+    const st = hbp.getState(hMeta, { now: hBase + 1000 + PENDING_STALL_MS + 1000, approvalHeuristicMs: 25000 });
+    return st.status === 'working' && st.stalled === true && !st.approvalHint;
+  })(), JSON.stringify({ status: hbp.getState(hMeta, { now: hBase + 1000 + PENDING_STALL_MS + 1000 }).status, stalled: hbp.getState(hMeta, { now: hBase + 1000 + PENDING_STALL_MS + 1000 }).stalled }));
+  const hAbandon = hbp.getState(hMeta, { now: hBase + 1000 + ABANDON_SETTLE_MS + 1000, approvalHeuristicMs: 25000 });
+  check('abandoned pending session settles to idle after ABANDON_SETTLE_MS', hAbandon.status === 'idle' && hAbandon.taskId === null, hAbandon.status + ' | ' + hAbandon.taskId);
+  fs.appendFileSync(hintBashFile, JSON.stringify({ type: 'user', sessionId: 'sess-hint', timestamp: ISO(Date.now()), message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 'hb-1', content: 'ok' }] } }) + '\n');
+  hbp.poll();
+  const hRecovered = hbp.getState({ sessionId: 'sess-hint', cwd: 'F:\\Demo', status: 'busy', updatedAt: Date.now() }, { now: Date.now() + 1000, approvalHeuristicMs: 25000 });
+  check('pending session recovers on late tool_result (steps counted)', hRecovered.stepsCompleted === 1 && !hRecovered.stalled && hRecovered.status === 'working', hRecovered.status + ' steps=' + hRecovered.stepsCompleted);
+
+  const hintReadFile = path.join(hintDir, 'hint-read.jsonl');
+  fs.writeFileSync(hintReadFile, [
+    { type: 'user', sessionId: 'sess-read', timestamp: ISO(hBase), message: { role: 'user', content: '读取文件' } },
+    { type: 'assistant', sessionId: 'sess-read', timestamp: ISO(hBase + 1000), message: { role: 'assistant', model: 'm', content: [{ type: 'tool_use', id: 'hr-1', name: 'Read', input: { file_path: 'a.js' } }], stop_reason: 'tool_use' } }
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  const hrp = new TranscriptParser(hintReadFile);
+  const rMeta = { sessionId: 'sess-read', cwd: 'F:\\Demo', status: 'busy', updatedAt: hBase + 1000 };
+  const rHint = hrp.getState(rMeta, { now: hBase + 1000 + 30000, approvalHeuristicMs: 25000 });
+  check('ordinary silent tool emits hint but stays working', rHint.status === 'working' && rHint.approval === null && rHint.approvalHint && rHint.approvalHint.tool === 'Read', rHint.status + ' | ' + JSON.stringify(rHint.approvalHint));
+  const rSuppressed = hrp.getState(rMeta, { now: hBase + 1000 + 30000, approvalHeuristicMs: 25000, suppressHeuristic: true });
+  check('hook-enabled session suppresses heuristic hint', !rSuppressed.approvalHint && rSuppressed.status === 'working', JSON.stringify(rSuppressed.approvalHint));
+
+  // 6) 多会话：旧会话静默长耗时 + 新会话活跃 → 粘性让位，旧会话不抢活跃位
+  const multiDir = path.join(tmpRoot, '.claude-multi');
+  const msDir = path.join(multiDir, 'sessions');
+  const mProj = path.join(multiDir, 'projects', 'F--Multi');
+  fs.mkdirSync(msDir, { recursive: true });
+  fs.mkdirSync(mProj, { recursive: true });
+  const mBase = Date.now() - 300000;
+  const oldSid = 'sess-old';
+  const newSid = 'sess-new';
+  const writeMultiSessions = (oldUpdatedAt, newUpdatedAt) => {
+    fs.writeFileSync(path.join(msDir, 'old.json'), JSON.stringify({ pid: process.pid, sessionId: oldSid, cwd: 'F:\\Multi', name: 'multi-old', status: 'busy', updatedAt: oldUpdatedAt }));
+    fs.writeFileSync(path.join(msDir, 'new.json'), JSON.stringify({ pid: process.pid, sessionId: newSid, cwd: 'F:\\Multi', name: 'multi-new', status: 'busy', updatedAt: newUpdatedAt }));
+  };
+  writeMultiSessions(mBase, mBase + 5000);
+  fs.writeFileSync(path.join(mProj, oldSid + '.jsonl'), [
+    { type: 'user', sessionId: oldSid, timestamp: ISO(mBase), message: { role: 'user', content: '旧会话轮询任务' } },
+    { type: 'assistant', sessionId: oldSid, timestamp: ISO(mBase + 1000), message: { role: 'assistant', model: 'm', content: [{ type: 'tool_use', id: 'old-bash-1', name: 'Bash', input: { command: 'sleep 600' } }], stop_reason: 'tool_use' } }
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  fs.writeFileSync(path.join(mProj, newSid + '.jsonl'), [
+    { type: 'user', sessionId: newSid, timestamp: ISO(mBase + 5000), message: { role: 'user', content: '新会话任务' } },
+    { type: 'assistant', sessionId: newSid, timestamp: ISO(mBase + 6000), message: { role: 'assistant', model: 'm', content: [{ type: 'tool_use', id: 'new-read-1', name: 'Read', input: { file_path: 'b.js' } }], stop_reason: 'tool_use' } }
+  ].map((x) => JSON.stringify(x)).join('\n') + '\n');
+  let fakeNow = mBase + 10000;
+  const mw = new ClaudeWatcher({ claudeDir: multiDir, pollMs: 999999, now: () => fakeNow, approvalHeuristicMs: 25000 });
+  mw.stickySessionId = oldSid;
+  mw.tick();
+  check('sticky keeps recently updated old session first', mw.currentState.sessionId === oldSid, mw.currentState.sessionId);
+  fakeNow = mBase + 200000;
+  writeMultiSessions(mBase, fakeNow);
+  fs.appendFileSync(path.join(mProj, newSid + '.jsonl'), JSON.stringify({
+    type: 'assistant', sessionId: newSid, timestamp: ISO(fakeNow - 1000),
+    message: { role: 'assistant', model: 'm', content: [{ type: 'tool_use', id: 'new-read-2', name: 'Read', input: { file_path: 'c.js' } }], stop_reason: 'tool_use' }
+  }) + '\n');
+  mw.tick();
+  const oldState = mw.getSessionState(oldSid);
+  check('silent Bash old session stays working with advisory hint (never awaiting)', !!(oldState && oldState.status === 'working' && !oldState.approval && oldState.approvalHint && oldState.approvalHint.advisory === true),
+    oldState ? (oldState.status + ' | ' + JSON.stringify(oldState.approvalHint)) : 'none');
+  check('sticky yields to fresher active session', mw.currentState.sessionId === newSid && mw.stickySessionId === newSid, mw.currentState.sessionId + ' sticky=' + mw.stickySessionId);
+  mw.stop();
 
   watcher.stop();
   fs.rmSync(tmpRoot, { recursive: true, force: true });

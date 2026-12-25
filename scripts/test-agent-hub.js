@@ -138,6 +138,55 @@ check('re-enabled agent returns to sessions', hub.getSessions().some((s) => s.ag
 const infos = hub.getAdaptersInfo().map((a) => a.id);
 check('adapter info lists all agents', ['claude', 'codex', 'workbuddy', 'antigravity', 'doubao', 'bridge'].every((id) => infos.indexOf(id) >= 0), infos.join(','));
 
+// 9) 启发式弱提示不进审批、不抢活跃位；陈旧会话让位；显式置顶仍优先
+const hub2 = new AgentHub({
+  userDataPath: tmp, claudeDir: path.join(tmp, 'claude-empty'), codexDir: path.join(tmp, 'codex-empty'),
+  workbuddyRoot: path.join(tmp, 'wb-empty'), pricing: pricing,
+  claudePollMs: 999999, codexPollMs: 999999, workbuddyPollMs: 999999,
+  getSettings: () => agentSettings
+});
+const tnow = Date.now();
+const mkState = (sid, status, extra) => Object.assign({
+  source: 'claude', agentId: 'claude', agentLabel: 'Claude', sessionId: sid, sessionKey: 'claude:' + sid,
+  title: '任务-' + sid, shortTitle: '任务-' + sid, status, activity: 'tool', phaseLabel: '执行命令', phaseDetail: '',
+  progress: 0, progressKnown: false, phases: [], logs: [], outputs: [], todos: [], tokens: null,
+  updatedAt: tnow, registryUpdatedAt: tnow, lastActivityAt: tnow, approval: null, approvalHint: null, stalled: false
+}, extra || {});
+hub2.setAdapterStates('claude', [
+  mkState('old', 'awaiting_approval', { lastActivityAt: tnow - 200000, approval: { id: 'heur-1', title: '等待确认：执行命令', confidence: 'low', source: 'heuristic', advisory: true } }),
+  mkState('new', 'working', { lastActivityAt: tnow })
+]);
+hub2.activeKey = 'claude:old';
+hub2.claudeWatcher.currentState = { sessionKey: 'claude:new' };
+hub2.emitAll();
+let h2active = hub2.getActiveState();
+check('low-confidence heuristic wait is excluded from pendingApprovals', h2active.pendingApprovals.length === 0, JSON.stringify(h2active.pendingApprovals));
+check('heuristic wait does not steal active from fresh working session', h2active.sessionKey === 'claude:new', h2active.sessionKey);
+
+hub2.setAdapterStates('claude', [
+  mkState('old2', 'working', { lastActivityAt: tnow - 200000 }),
+  mkState('new2', 'working', { lastActivityAt: tnow, approvalHint: { id: 'hint-new2', title: '可能等待确认：读取文件', confidence: 'low', source: 'heuristic', advisory: true } })
+]);
+hub2.activeKey = 'claude:old2';
+hub2.claudeWatcher.currentState = { sessionKey: 'claude:new2' };
+hub2.emitAll();
+check('stale active working session yields to fresher active session', hub2.getActiveState().sessionKey === 'claude:new2', hub2.getActiveState().sessionKey);
+
+hub2.pinSession('claude:old2');
+hub2.emitAll();
+check('explicit pin keeps user-selected session even if stale', hub2.getActiveState().sessionKey === 'claude:old2', hub2.getActiveState().sessionKey);
+
+hub2.ingestEvent({ agentId: 'claude', sessionId: 'new2', type: 'approval.requested', payload: { id: 'ap-2', title: '允许编辑文件', detail: 'b.js', tool: 'Edit' } });
+const ovState = hub2.getSessions().find((s) => s.sessionKey === 'claude:new2');
+check('confirmed approval override upgrades status and clears hint', !!(ovState && ovState.status === 'awaiting_approval' && ovState.approval && ovState.confidence === 'high' && !ovState.approvalHint),
+  ovState && JSON.stringify({ status: ovState.status, ap: ovState.approval && ovState.approval.source, hint: ovState.approvalHint }));
+check('confirmed approval enters pendingApprovals', hub2.getActiveState().pendingApprovals.some((p) => p.sessionKey === 'claude:new2'),
+  JSON.stringify(hub2.getActiveState().pendingApprovals.map((p) => p.sessionKey)));
+hub2.ingestEvent({ agentId: 'claude', sessionId: 'new2', type: 'approval.resolved', payload: {} });
+const ovCleared = hub2.getSessions().find((s) => s.sessionKey === 'claude:new2');
+check('confirmed approval resolves back to working', !!(ovCleared && ovCleared.status === 'working' && !ovCleared.approval), ovCleared && ovCleared.status);
+hub2.pinSession(null);
+
 hub.stop();
 fs.rmSync(tmp, { recursive: true, force: true });
 setTimeout(() => {

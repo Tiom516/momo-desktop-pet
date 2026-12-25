@@ -288,6 +288,8 @@
       phaseText = (status === 'awaiting_input' ? '等待输入（' : '等待确认（') + waitAgent + '）· ' + (waitAp.title || s.phaseDetail || s.phaseLabel || '');
     } else if (status === 'working') {
       phaseText = '正在「' + (s.phaseLabel || '工作中') + '」' + (s.phaseDetail ? ' · ' + s.phaseDetail : '');
+      if (s.stalled) phaseText = '长时间无输出 · ' + (s.phaseLabel || '工作中') + (s.phaseDetail ? ' · ' + s.phaseDetail : '');
+      else if (s.approvalHint) phaseText += ' · 可能等待确认或在执行耗时命令';
     } else if (status === 'paused') {
       phaseText = '暂停在「' + (s.phaseLabel || '') + '」· 等待继续';
     } else if (status === 'done') {
@@ -771,11 +773,11 @@
   function taskListSignature(s) {
     if (isLiveState(s)) {
       var sessSig = (currentSessions || []).map(function (x) {
-        return [x.sessionKey, x.status, x.phaseLabel, x.progress, x.progressKnown, x.stepsCompleted, x.approval && x.approval.id, x.errorCount || 0].join(':');
+        return [x.sessionKey, x.status, x.phaseLabel, x.progress, x.progressKnown, x.stepsCompleted, x.approval && x.approval.id, x.approvalHint && x.approvalHint.id, x.stalled ? 1 : 0, x.errorCount || 0].join(':');
       }).join('|');
       return ['live', s.sessionKey || s.sessionId || '', s.status, s.title, s.model || '', s.contextTokens || 0, s.stepsCompleted || 0,
         s.phaseLabel || '', (s.cost && s.cost.estimated), (s.subagents || []).length, (s.tokenHistory || []).length,
-        (s.errorCount || 0), s.cwd || '', sessSig].join('|');
+        (s.errorCount || 0), s.cwd || '', s.stalled ? 1 : 0, s.approvalHint && s.approvalHint.id, sessSig].join('|');
     }
     if (!s.taskId) return 'idle';
     return [s.taskId, s.source || 'demo', s.title || '', s.category || ''].join('|');
@@ -877,13 +879,14 @@
         setText(el.taskCount, sessions.length + ' 个会话');
         var html = sessions.map(function (sess) {
           var active = (sess.sessionKey && sess.sessionKey === s.sessionKey) || (!s.sessionKey && sess.sessionId === s.sessionId);
-          var awaiting = sess.status === 'awaiting_approval' || sess.status === 'awaiting_input';
+          var awaiting = (sess.status === 'awaiting_approval' || sess.status === 'awaiting_input') && !(sess.approval && sess.approval.confidence === 'low');
           var agent = sess.agentLabel || sess.agentId || (sess.source === 'claude' ? 'Claude' : 'Agent');
           var tone = sess.agentId === 'claude' ? 't-custom' : (sess.agentId === 'codex' ? 't-feedback' : (sess.agentId === 'workbuddy' ? 't-review' : 't-pricing'));
           var icon = sess.agentId === 'claude' ? 'sparkles' : (sess.agentId === 'codex' ? 'code' : (sess.agentId === 'workbuddy' ? 'layers' : 'chat'));
           var known = progressIsKnown(sess);
           var pctText = awaiting ? (sess.status === 'awaiting_input' ? '等输入' : '等确认') : (known ? ((sess.progress || 0) + '%') : ((sess.stepsCompleted || 0) + ' 步'));
-          var sub = agent + ' · ' + (STATUS_TEXT[sess.status] || sess.status || '') + (sess.phaseLabel ? ' · ' + sess.phaseLabel : '');
+          var hintTag = sess.stalled ? ' · 长时间无输出' : (sess.approvalHint && sess.status === 'working' ? ' · 静默较久' : '');
+          var sub = agent + ' · ' + (STATUS_TEXT[sess.status] || sess.status || '') + (sess.phaseLabel ? ' · ' + sess.phaseLabel : '') + hintTag;
           return '<button class="task-item is-info' + (active ? ' is-active' : '') + (awaiting ? ' is-awaiting' : '') + '" type="button" data-session-key="' + esc(sess.sessionKey || '') + '" aria-current="' + (active ? 'true' : 'false') + '">' +
             '<span class="ti-icon ' + tone + '">' + Icons.icon(icon) + '</span>' +
             '<span class="ti-copy"><strong>' + esc(sess.shortTitle || sess.title || (agent + ' 会话')) + '</strong><small>' + esc(sub) + '</small>' +
@@ -945,7 +948,8 @@
       if (small) {
         var st = STATUS_TEXT[s.status] || '进行中';
         var ag = s.agentLabel || s.agentId || 'Agent';
-        small.textContent = ag + ' · ' + st + (s.phaseLabel ? ' · ' + s.phaseLabel : '');
+        var liveHint = s.stalled ? ' · 长时间无输出' : (s.approvalHint && s.status === 'working' ? ' · 静默较久' : '');
+        small.textContent = ag + ' · ' + st + (s.phaseLabel ? ' · ' + s.phaseLabel : '') + liveHint;
       }
       return;
     }
@@ -1153,6 +1157,7 @@
     var fromState = (currentState && Array.isArray(currentState.pendingApprovals)) ? currentState.pendingApprovals : [];
     fromState.forEach(function (pa) {
       var ap = pa.approval || {};
+      if (ap.confidence === 'low' || pa.confidence === 'low') return; // 启发式弱提示不进入审批中心
       var id = ap.id || pa.approvalId || '';
       if (id && hookPending.some(function (r) { return r.id === id; })) return;
       if (pa.sessionKey && hookKeys[pa.sessionKey]) return;
@@ -1616,7 +1621,7 @@
         '</div><p class="set-note">原生 Hook 仅 Claude Code / CC-GUI 支持；自动拉起与自动显示对全部 Agent 通用：登录后台监听（内置清单 + 自定义进程，见「通用」）、事件桥接（/event，任意 agentId）以及通用拉起命令 <code class="set-code">node electron/hook-bridge.js --ensure-pet --agent &lt;id&gt;</code>（可放进任意 Agent 的自定义启动脚本）。审批风险分级、超时与高风险二次确认对全部 Agent 生效。安装会修改 ~/.claude/settings.json 并自动备份，卸载只移除 MOMO 的条目。</p></div>' +
         '<div class="set-group"><h4>提醒与决策策略</h4>' +
         numRow('等待确认超时（秒）', '桌宠未操作时，超时后回到原窗口原生确认', 'approval.timeoutSec', ap.timeoutSec, 5, 120, 1) +
-        numRow('启发式等待判定（秒）', '无 Hook 时，工具调用静默超过该时间提示“可能在等待确认”', 'approval.heuristicSec', ap.heuristicSec, 5, 600, 5) +
+        numRow('启发式等待判定（秒）', '无 Hook 时，工具长时间静默只在侧栏弱提示“可能等待确认或在执行耗时命令”，不弹审批条与提醒（长耗时工具阈值自动延长）', 'approval.heuristicSec', ap.heuristicSec, 5, 600, 5) +
         selRow('高风险操作策略', '删除/格式化/提权/强推等命令的处理方式', 'approval.highRiskMode', ap.highRiskMode, [['confirm', '二次确认后才允许'], ['jump', '只允许回原窗口处理']]) +
         '</div><div class="set-group"><h4>最近审批记录</h4><div class="set-history">' + histHtml + '</div></div>';
     } else if (settingsTab === 'ai') {

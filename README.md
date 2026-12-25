@@ -145,7 +145,7 @@
 | Agent | 监听方式 | 是否需要配置 | 可获得的能力 |
 |---|---|---|---|
 | **Claude Code / CC-GUI** | 只读 `~/.claude/sessions/*.json` 与 `~/.claude/projects/**/*.jsonl`，按字节偏移增量解析 transcript | 零配置看进度；可选安装 Hook 获得审批转发 + 启动拉起 | 阶段、工具调用、待办（TaskCreate/TaskUpdate）、子代理、错误、Token/费用、`/compact` 过滤、空闲未结束轮次兜底、审批闭环 |
-| **Codex CLI** | 只读 `~/.codex/sessions/**/*.jsonl`（`MOMO_CODEX_DIR` 可覆盖） | 零配置 | 进度、工具、Token/费用、启发式审批 |
+| **Codex CLI** | 只读 `~/.codex/sessions/**/*.jsonl`（`MOMO_CODEX_DIR` 可覆盖） | 零配置 | 进度、工具、Token/费用、启发式弱提示 |
 | **WorkBuddy** | 探测 `~/WorkBuddy-cd/*/.workbuddy`（`MOMO_WORKBUDDY_ROOT` 可覆盖）+ HTTP 桥接 | 零配置或脚本上报 | 低置信度活动探测；推荐用 `momo-pet report` / `/event` 上报精确进度 |
 | **Antigravity** | 进程探测 + 桥接事件 | `momo-pet agent-report --agent antigravity ...` | 进程联动、事件上报 |
 | **豆包网页端** | 浏览器扩展 [`extensions/doubao-bridge`](extensions/doubao-bridge)（Chrome/Edge MV3） | 手动加载扩展 | 把网页对话状态上报到本地桥 |
