@@ -1,7 +1,7 @@
 {
   "name": "momo-desktop-pet",
   "version": "3.0.0",
-  "description": "MOMO 桌宠 — 支持 Claude/Codex/WorkBuddy/豆包/Antigravity 的实时进度桌宠，含审批闭环、AI 对话与总结、专注计时、健康告警、设置中心与角色皮肤系统",
+  "description": "MOMO 桌宠 — 3D Q 版桌面宠物 + AI Agent 实时工作台：实时监测 Claude Code/Codex/WorkBuddy 等 Agent 的工作进度与电脑健康状态，支持审批转发、AI 对话与任务总结、专注计时、健康告警、6 个原创角色 × 3 套皮肤与 npm 一键自动配置",
   "main": "electron/main.js",
   "bin": {
     "momo-pet": "bin/momo-pet.js"
