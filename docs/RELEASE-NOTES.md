@@ -11,7 +11,7 @@
 ```bash
 cd momo-desktop-pet
 npm start                         # 启动桌宠（托盘常驻，透明置顶在桌面右下角）
-npm run test:watcher              # 状态监听器单测（28 项）
+npm run test:watcher              # 状态监听器单测（38 项）
 npm run test:features             # 设置 / 专注计时 / 告警 / 审批 / AI / CC Switch / Agent 启动联动单测（135 项）
 npm run test:electron             # Electron 真实鼠标交互测试（19 项）
 npm run test:features-ui          # 新增功能 Electron 交互测试（45 项，使用独立临时用户目录）
@@ -67,7 +67,14 @@ npm run test:features-ui          # 新增功能 Electron 交互测试（45 项�
 - 不常驻任务台窗口（点击才创建）；Watcher 增量读取；移除不必要的后台常驻窗口。
 - 实测：桌宠常驻 **私有内存约 145–150MB / 工作集约 330MB**（触发音效后 Audio Service 约 +10MB）；打开任务台后私有约 240MB。可用 `MOMO_MEM_MODE=software|inproc|gpu` 切换对比。
 
-### 6. 目录结构
+### 6. 修复「没有审批却提示等待确认」的启发式误报与旧会话粘滞
+- **根因**：旧会话里长时间运行的 Bash（如 CI 轮询）没有 `tool_result`，超过 `heuristicSec` 后启发式直接把 `status` 改成 `awaiting_approval`；该状态进入 `pendingApprovals`、拿到最高优先级并触发提醒，同时粘性会话仍停留在旧会话上，盖过了真正活跃的新会话；Hook 未安装时没有真实审批通道，`/health.pendingApprovals` 与界面表现不一致。
+- **启发式降级为弱提示**：`claude-watcher` / `codex-adapter` 不再改写 `status`，只在长时间静默时产出 `approvalHint`（`confidence: low`、`advisory: true`）；长耗时工具（Bash / 子代理 / MCP / WebFetch 等）阈值自动延长为 `max(heuristicSec × 4, 120s)`。弱提示不进审批条、不进审批中心、不弹通知/气泡/提示音、不参与活跃会话抢占；Hook 已安装时进一步关闭启发式提示。
+- **粘性让位**：旧会话静默超过 60 秒且注册表不再更新时，若存在更新鲜的活跃会话（迟滞 3 秒防抖），允许粘性跟随与 Hub 活跃位自动切换；用户手动置顶始终优先。
+- **陈旧会话自愈**：未完成工具 10 分钟无任何写入标记 `stalled`（胶囊显示"长时间无输出"并降权），15 分钟无写入自动释放回待机；迟到的 `tool_result` 到达后仍会正常计入步骤并恢复。
+- **状态一致性**：`/health` 的 `pendingApprovals` 改为与界面一致的确认审批数，新增 `activeSessionKey / activeStatus / hookApprovals`；任务台侧栏对弱提示只显示"静默较久"灰字，审批中心只保留真实审批；设置项说明同步更新。
+
+### 7. 目录结构
 ```
 momo-desktop-pet
 ├─ electron/
@@ -111,8 +118,8 @@ momo-desktop-pet
 ```
 
 ## 测试结果（本机已验证）
-- `node scripts/test-watcher.js`：**28 passed, 0 failed**（含多会话、TaskCreate/TaskUpdate、子代理、工具失败、Token/费用估算、/compact 摘要过滤、空闲未结束轮次兜底、完成后回到待机）
-- `node scripts/test-agent-hub.js`：**16 checks, all passed**（Claude/Codex/WorkBuddy/豆包/Antigravity 桥接、审批 override、置顶、费用、聚焦信息、Agent 显示开关）
+- `node scripts/test-watcher.js`：**38 passed, 0 failed**（含多会话、TaskCreate/TaskUpdate、子代理、工具失败、Token/费用估算、/compact 摘要过滤、空闲未结束轮次兜底、完成后回到待机，以及启发式弱提示不改状态、长耗时工具阈值、stalled/陈旧释放/迟到 tool_result 恢复、粘性让位）
+- `node scripts/test-agent-hub.js`：全部通过（Claude/Codex/WorkBuddy/豆包/Antigravity 桥接、真实审批 override 与清空、置顶、费用、聚焦信息、Agent 显示开关，以及启发式弱提示不进 pendingApprovals/不抢活跃位、陈旧会话让位、确认审批覆盖并清空弱提示）
 - `node scripts/test-characters.js`：**31 checks, all passed**（内置 MOMO 包 + 5 个 v3 角色包：角色加载 / 3 套皮肤切换与独立立绘 / rig 分层微动 / 基础循环与动作别名 / 非法字段白名单过滤，以及自定义角色创建/删除、安全校验）
 - `node scripts/test-features.js`：**135 passed, 0 failed**（设置校验、motionMode 档位校验与持久化、番茄钟状态机、告警规则、审批生命周期与高风险确认、Hook 协议与安装备份、Prompt/总结解析、AI Provider/加密密钥/限流/缓存、CC Switch 探测与自动连接、Agent 开关、Agent 进程/命令行匹配与自定义规则、后台监听逻辑与桌宠健康门控、通用 SessionStart 自动拉起）
 - `./node_modules/electron/dist/electron.exe . --smoke`（独立临时用户目录）：**38 checks, 0 failed**（/event 多 Agent、多会话面板、6 角色 / 18 皮肤画廊与切换、系统健康、审批提醒、内存约 180–190MB 私有等全部通过）

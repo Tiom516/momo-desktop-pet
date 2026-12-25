@@ -19,11 +19,19 @@ const { createAntigravityAdapter, createDoubaoAdapter } = require('./adapters/pr
 function isAwaiting(s) {
   return s && (s.status === 'awaiting_approval' || s.status === 'awaiting_input');
 }
+// 仅真实 Hook / 桥接事件（高置信度）的等待才算审批；启发式低置信度状态一律按弱提示处理
+function isHeuristicAwaiting(s) {
+  return !!(isAwaiting(s) && s.approval && s.approval.confidence === 'low');
+}
+function isConfirmedAwaiting(s) {
+  return !!(isAwaiting(s) && !isHeuristicAwaiting(s));
+}
+const ACTIVE_STALE_MS = 60 * 1000; // 活跃会话多久无新写入后可被更活跃的会话替代
 function statusScore(s) {
   if (!s) return 0;
-  if (s.status === 'awaiting_approval') return 100;
-  if (s.status === 'awaiting_input') return 90;
-  if (s.status === 'working') return 80;
+  if (s.status === 'awaiting_approval') return isHeuristicAwaiting(s) ? 70 : 100;
+  if (s.status === 'awaiting_input') return isHeuristicAwaiting(s) ? 65 : 90;
+  if (s.status === 'working') return s.stalled ? 55 : 80;
   if (s.status === 'paused') return 50;
   if (s.status === 'error') return 40;
   if (s.status === 'done') return 30;
@@ -142,6 +150,8 @@ class AgentHub extends EventEmitter {
     merged.phaseLabel = ov.kind === 'input' ? '等待输入' : '等待确认';
     merged.phaseDetail = ov.approval.title + (ov.approval.detail ? ' · ' + ov.approval.detail : '');
     merged.approval = ov.approval;
+    merged.approvalHint = null;
+    merged.stalled = false;
     merged.confidence = 'high';
     return merged;
   }
@@ -159,7 +169,7 @@ class AgentHub extends EventEmitter {
       tokens: { contextTokens: 0, contextWindow: null, inputTotal: 0, cacheReadTotal: 0, cacheWriteTotal: 0, outputTotal: 0 },
       tokenHistory: [], errorCount: 0, lastError: null,
       cost: { estimated: null, currency: this.pricing.currency || 'CNY', reason: '未配置模型单价' },
-      approval: null, pendingApprovals: [], sessionCount: 0, pinnedSessionKey: null
+      approval: null, approvalHint: null, stalled: false, pendingApprovals: [], sessionCount: 0, pinnedSessionKey: null
     };
   }
 
@@ -221,8 +231,12 @@ class AgentHub extends EventEmitter {
       this.activeKey = this.pinnedKey;
     } else if (this.activeKey && enabledKeys.has(this.activeKey)) {
       const cur = byKey.get(this.activeKey);
-      const otherUrgent = list.some((s) => s.sessionKey !== this.activeKey && statusScore(s) >= 80);
-      if (!(isAwaiting(cur) || cur.status === 'working' || !otherUrgent)) {
+      // 当前会话必须是确认等待、或有新鲜活动的进行中会话，才继续占用活跃位；陈旧会话让位给其它活跃会话
+      const curConfirmed = isConfirmedAwaiting(cur);
+      const curFresh = !!(cur && (now - (cur.lastActivityAt || 0)) < ACTIVE_STALE_MS);
+      const curActive = !!(cur && (curConfirmed || (cur.status === 'working' && !cur.stalled && curFresh)));
+      const otherActive = list.some((s) => s.sessionKey !== this.activeKey && (isConfirmedAwaiting(s) || (s.status === 'working' && !s.stalled)));
+      if (!curActive && otherActive) {
         this.activeKey = null;
       }
     } else if (this.activeKey && !enabledKeys.has(this.activeKey)) {
@@ -232,12 +246,12 @@ class AgentHub extends EventEmitter {
       // 优先跟随 ClaudeWatcher 按环境/粘性选出的当前会话（从某会话内启动时即该会话）
       const preferredKey = this.claudeWatcher && this.claudeWatcher.currentState ? this.claudeWatcher.currentState.sessionKey : null;
       const preferred = preferredKey && enabledKeys.has(preferredKey) ? byKey.get(preferredKey) : null;
-      const urgent = list.filter((s) => isAwaiting(s) || s.status === 'working')[0];
+      const urgent = list.filter((s) => isConfirmedAwaiting(s) || (s.status === 'working' && !s.stalled))[0];
       const chosen = (preferred && statusScore(preferred) >= 80) ? preferred : (urgent || list[0]);
       this.activeKey = chosen ? chosen.sessionKey : null;
     }
     const active = this.activeKey ? byKey.get(this.activeKey) : null;
-    const pendingApprovals = list.filter(isAwaiting).map((s) => ({
+    const pendingApprovals = list.filter(isConfirmedAwaiting).map((s) => ({
       sessionKey: s.sessionKey,
       agentId: s.agentId,
       agentLabel: s.agentLabel,
@@ -256,7 +270,7 @@ class AgentHub extends EventEmitter {
     if (activeOut.tokens && !activeOut.cost) {
       try { activeOut.cost = estimateCost(activeOut.tokens, activeOut.model, this.pricing); } catch (e) { /* ignore */ }
     }
-    if (isAwaiting(activeOut) && activeOut.approval) {
+    if (isConfirmedAwaiting(activeOut) && activeOut.approval) {
       activeOut.phaseLabel = activeOut.approval.kind === 'input' || activeOut.status === 'awaiting_input' ? '等待输入' : '等待确认';
     }
     this.sessions = list;

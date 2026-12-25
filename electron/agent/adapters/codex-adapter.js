@@ -10,11 +10,13 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const EventEmitter = require('events');
-const { describeTool, cleanText, summaryOfPrompt } = require('../../claude-watcher');
+const { describeTool, cleanText, summaryOfPrompt, isLongRunningTool, PENDING_STALL_MS, ABANDON_SETTLE_MS } = require('../../claude-watcher');
 const { estimateCost } = require('../../pricing');
 
 const TAIL_BYTES = 512 * 1024;
 const MAX_LOGS = 30;
+const LONG_TOOL_FACTOR = 4;
+const LONG_TOOL_MIN_MS = 120000;
 
 function readJsonLine(line) {
   try { return JSON.parse(line); } catch (e) { return null; }
@@ -312,20 +314,47 @@ class CodexSessionParser {
       else status = 'done';
     }
     let approval = null;
+    let approvalHint = null;
+    let stalled = false;
     const threshold = (opts && opts.approvalHeuristicMs) || 25000;
+    const pendingStallMs = opts && typeof opts.pendingStallMs === 'number' ? opts.pendingStallMs : PENDING_STALL_MS;
+    const abandonSettleMs = opts && typeof opts.abandonSettleMs === 'number' ? opts.abandonSettleMs : ABANDON_SETTLE_MS;
+    const registryUpdatedAt = (session && session.updatedAt) || 0;
+    const lastSeen = Math.max(this.lastActivityAt || 0, registryUpdatedAt);
+    const silentForLastSeen = now - lastSeen;
+    const stalledPending = !!(hasPrompt && current && silentForLastSeen >= pendingStallMs);
+    // 陈旧会话自愈：未完成工具长时间无任何写入，达到上限后释放
+    if (hasPrompt && !this.turnEnded && current && stalledPending && silentForLastSeen >= abandonSettleMs) {
+      status = 'idle';
+    }
     if (hasPrompt && status === 'working' && current) {
-      const age = now - (current.startedAt || now);
-      const silent = now - (this.lastActivityAt || now);
-      if (age >= threshold && silent >= threshold) {
-        status = 'awaiting_approval';
-        approval = { id: 'codex-heur-' + current.id, title: '等待确认：' + current.label, detail: current.detail || '', tool: current.name, since: current.startedAt, source: 'heuristic', confidence: 'low' };
+      if (stalledPending) {
+        stalled = true;
+      } else if (!(opts && opts.suppressHeuristic)) {
+        const age = now - (current.startedAt || now);
+        const silent = now - (this.lastActivityAt || now);
+        const hintThreshold = isLongRunningTool(current.name)
+          ? Math.max(threshold * LONG_TOOL_FACTOR, LONG_TOOL_MIN_MS)
+          : threshold;
+        if (age >= hintThreshold && silent >= hintThreshold) {
+          approvalHint = {
+            id: 'hint-codex-' + current.id,
+            title: '可能等待确认：' + current.label,
+            detail: current.detail || '',
+            tool: current.name || '',
+            since: current.startedAt || now,
+            source: 'heuristic',
+            confidence: 'low',
+            advisory: true,
+            kind: 'approval'
+          };
+        }
       }
     }
     let phaseLabel = this.phaseLabel || '理解需求';
     let phaseDetail = this.phaseDetail || '';
     if (status === 'working' && current) { phaseLabel = current.label; phaseDetail = current.detail; }
     else if (status === 'done') { phaseLabel = '已完成'; phaseDetail = this.lastAssistantText || '全部步骤已完成'; }
-    else if (approval) { phaseLabel = '等待确认'; phaseDetail = current.label + (current.detail ? ' · ' + current.detail : ''); }
     const tokens = this.tokens;
     let cost = null;
     if (typeof estimateCostFn === 'function') { try { cost = estimateCostFn(tokens, this.model); } catch (e) { cost = null; } }
@@ -370,8 +399,9 @@ class CodexSessionParser {
       contextTokens: tokens.contextTokens, outputTokens: tokens.outputTotal, currentTool: current ? { name: current.name, label: current.label, detail: current.detail } : null,
       tokens: Object.assign({}, tokens), tokenHistory: this.tokenHistory.slice(),
       errorCount: this.errorCount, lastError: this.lastError, cost: cost, approval: approval,
-      confidence: approval ? 'low' : 'high',
-      capabilities: { sessions: true, liveProgress: 'stream', tools: true, todos: false, subagents: false, tokens: true, cost: true, approvals: 'heuristic' }
+      approvalHint: approvalHint, stalled: stalled,
+      confidence: approval ? (approval.confidence || 'high') : 'high',
+      capabilities: { sessions: true, liveProgress: 'stream', tools: true, todos: false, subagents: false, tokens: true, cost: true, approvals: 'hint' }
     };
   }
 }
@@ -450,7 +480,7 @@ class CodexAdapter extends EventEmitter {
     return {
       id: this.id, displayName: this.displayName, status: pr.status, confidence: 'medium',
       paths: pr.paths,
-      capabilities: { sessions: true, liveProgress: 'poll', tools: true, todos: false, subagents: false, tokens: true, cost: true, approvals: 'heuristic' },
+      capabilities: { sessions: true, liveProgress: 'poll', tools: true, todos: false, subagents: false, tokens: true, cost: true, approvals: 'hint' },
       note: pr.status === 'not-found' ? '未发现 ~/.codex/sessions，可通过 MOMO_CODEX_DIR 指定或使用 /event 桥接' : ''
     };
   }

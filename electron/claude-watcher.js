@@ -24,6 +24,23 @@ const MAX_ACTIONS = 16;
 const DONE_GRACE_MS = 120000; // 会话结束很久且无活动后回到待机
 const RECENT_ACTIVITY_MS = 3000;
 const UNENDED_SILENCE_MS = 8000; // 已登记会话空闲且无待完成工具时，超过该时长无记录则结束未收到 end_turn 的轮次
+const PENDING_STALL_MS = 10 * 60 * 1000;   // 未完成工具长时间无任何写入：标记 stalled（保留 pending，等 tool_result 到达后自动恢复）
+const ABANDON_SETTLE_MS = 15 * 60 * 1000;  // 陈旧会话超过该时长无写入：释放并回到待机（与注册表 busy 窗口对齐）
+const STICKY_YIELD_MS = 60 * 1000;         // 粘性会话静默超过该时长后，允许让位给更新鲜的活跃会话
+const LONG_TOOL_FACTOR = 4;                // 长耗时工具的提示阈值倍率
+const LONG_TOOL_MIN_MS = 120000;           // 长耗时工具的最小提示阈值
+const LONG_RUNNING_TOOLS = ['Bash', 'bash', 'Agent', 'Task', 'Subagent', 'WebFetch', 'WebSearch', 'BashOutput', 'KillShell'];
+
+function isLongRunningTool(name) {
+  const n = String(name || '');
+  if (LONG_RUNNING_TOOLS.indexOf(n) >= 0) return true;
+  return /^mcp__/i.test(n);
+}
+// 兼容性防御：启发式低置信度等待永远不应被当作真实审批
+function isHeuristicAwaiting(state) {
+  return !!(state && (state.status === 'awaiting_approval' || state.status === 'awaiting_input') &&
+    state.approval && state.approval.confidence === 'low');
+}
 
 function safeStat(p) {
   try { return fs.statSync(p); } catch (e) { return null; }
@@ -495,6 +512,12 @@ class TranscriptParser {
     const doneGraceMs = opts && typeof opts.doneGraceMs === 'number' ? opts.doneGraceMs : DONE_GRACE_MS;
     const unendedSilenceMs = (opts && opts.unendedSilenceMs) || UNENDED_SILENCE_MS;
     const silentFor = now - (this.lastActivityAt || 0);
+    const pendingStallMs = opts && typeof opts.pendingStallMs === 'number' ? opts.pendingStallMs : PENDING_STALL_MS;
+    const abandonSettleMs = opts && typeof opts.abandonSettleMs === 'number' ? opts.abandonSettleMs : ABANDON_SETTLE_MS;
+    const registryUpdatedAt = (session && session.updatedAt) || 0;
+    const lastSeen = Math.max(this.lastActivityAt || 0, registryUpdatedAt);
+    const silentForLastSeen = now - lastSeen;
+    const stalledPending = !!(hasPrompt && currentPending && silentForLastSeen >= pendingStallMs);
 
     // 兜底：会话已不在忙、也没有待完成工具，但 transcript 始终没写到 end_turn
     // （上下文压缩、手动中断、代理未回传 stop_reason 等），不能永远停在「进行中」。
@@ -504,6 +527,10 @@ class TranscriptParser {
       if ((hasRegistry && silentFor >= unendedSilenceMs) || (isFallback && silentFor >= doneGraceMs)) {
         unendedSettled = true;
       }
+    }
+    // 陈旧会话自愈：未完成工具长时间无任何写入（transcript 与注册表都静止），达到上限后释放，避免永远停留在「进行中」
+    if (hasPrompt && !this.turnEnded && currentPending && stalledPending && silentForLastSeen >= abandonSettleMs) {
+      unendedSettled = true;
     }
 
     let status = 'idle';
@@ -537,25 +564,35 @@ class TranscriptParser {
       phaseDetail = '';
     }
 
-    // 等待审批启发式：有未完成工具且长时间无新 transcript 活动（低置信度，UI 需标注“可能”）
+    // 等待审批：仅真实 Hook / 桥接事件（高置信度）算审批；
+    // 启发式只在长时间静默时产出 approvalHint 弱提示，绝不改写 status，也不进入审批条/通知。
     let approval = null;
+    let approvalHint = null;
+    let stalled = false;
     const approvalThreshold = (opts && opts.approvalHeuristicMs) || 25000;
+    const suppressHeuristic = !!(opts && opts.suppressHeuristic);
     if (hasPrompt && status === 'working' && currentPending) {
-      const pendingAge = now - (currentPending.startedAt || now);
-      const silentFor = now - (this.lastActivityAt || now);
-      if (pendingAge >= approvalThreshold && silentFor >= approvalThreshold) {
-        status = 'awaiting_approval';
-        phaseLabel = '等待确认';
-        phaseDetail = currentPending.label + (currentPending.detail ? ' · ' + currentPending.detail : '');
-        approval = {
-          id: 'heur-' + currentPending.id,
-          title: '等待确认：' + currentPending.label,
-          detail: currentPending.detail || '',
-          tool: currentPending.name || '',
-          since: currentPending.startedAt || now,
-          source: 'heuristic',
-          confidence: 'low'
-        };
+      if (stalledPending) {
+        stalled = true;
+      } else if (!suppressHeuristic) {
+        const pendingAge = now - (currentPending.startedAt || now);
+        const idleFor = now - (this.lastActivityAt || now);
+        const threshold = isLongRunningTool(currentPending.name)
+          ? Math.max(approvalThreshold * LONG_TOOL_FACTOR, LONG_TOOL_MIN_MS)
+          : approvalThreshold;
+        if (pendingAge >= threshold && idleFor >= threshold) {
+          approvalHint = {
+            id: 'hint-' + currentPending.id,
+            title: '可能等待确认：' + currentPending.label,
+            detail: currentPending.detail || '',
+            tool: currentPending.name || '',
+            since: currentPending.startedAt || now,
+            source: 'heuristic',
+            confidence: 'low',
+            advisory: true,
+            kind: 'approval'
+          };
+        }
       }
     }
 
@@ -669,7 +706,7 @@ class TranscriptParser {
       agentId: 'claude',
       agentLabel: 'Claude',
       sessionKey: 'claude:' + (session && session.sessionId ? session.sessionId : ''),
-      confidence: approval ? 'low' : 'high',
+      confidence: approval ? (approval.confidence || 'high') : 'high',
       taskId: hasPrompt && !idleSettled && session && session.sessionId ? 'claude-' + String(session.sessionId).slice(0, 8) : null,
       sessionId: session ? session.sessionId : null,
       sessionName: session ? (session.name || session.sessionId) : '',
@@ -699,6 +736,7 @@ class TranscriptParser {
       completedAt: idleSettled ? 0 : (this.turnEndedAt || 0),
       elapsedMs: elapsedMs,
       updatedAt: now,
+      registryUpdatedAt: registryUpdatedAt,
       lastActivityAt: this.lastActivityAt || (session && session.updatedAt) || 0,
       contextTokens: this.contextTokens,
       outputTokens: this.outputTokens,
@@ -710,9 +748,11 @@ class TranscriptParser {
       lastError: this.lastError,
       cost: cost,
       approval: approval,
+      approvalHint: approvalHint,
+      stalled: stalled,
       capabilities: {
         sessions: true, liveProgress: 'stream', tools: true, todos: true, subagents: true,
-        tokens: true, cost: true, approvals: 'heuristic'
+        tokens: true, cost: true, approvals: 'hint'
       }
     };
   }
@@ -738,6 +778,7 @@ class ClaudeWatcher extends EventEmitter {
     this.sessionStates = new Map();  // sessionId -> state
     this.pricing = opts.pricing || null;
     this.approvalHeuristicMs = Number(opts.approvalHeuristicMs || process.env.MOMO_APPROVAL_HEURISTIC_MS || 25000);
+    this.suppressHeuristic = !!opts.suppressHeuristic;
     this.lastSignature = '';
     this.lastSessionsSignature = '';
     this.lastEmitAt = 0;
@@ -755,11 +796,11 @@ class ClaudeWatcher extends EventEmitter {
       status: 'idle', activity: 'idle', phaseLabel: '等待任务', phaseDetail: '',
       actionText: '等待任务', progress: 0, progressKnown: false, phaseIndex: 0, phases: [],
       stepsCompleted: 0, totalSteps: null, todos: [], outputs: [], logs: [],
-      startedAt: 0, completedAt: 0, elapsedMs: 0, updatedAt: this.now(), lastActivityAt: 0,
+      startedAt: 0, completedAt: 0, elapsedMs: 0, updatedAt: this.now(), registryUpdatedAt: 0, lastActivityAt: 0,
       contextTokens: 0, outputTokens: 0, currentTool: null,
       agentId: 'claude', agentLabel: 'Claude', sessionKey: '',
       tokens: { contextTokens: 0, contextWindow: null, inputTotal: 0, cacheReadTotal: 0, cacheWriteTotal: 0, outputTotal: 0 },
-      tokenHistory: [], subagents: [], errorCount: 0, lastError: null, cost: null, approval: null
+      tokenHistory: [], subagents: [], errorCount: 0, lastError: null, cost: null, approval: null, approvalHint: null, stalled: false
     };
   }
 
@@ -934,17 +975,24 @@ class ClaudeWatcher extends EventEmitter {
       return (b.updatedAt || 0) - (a.updatedAt || 0);
     });
 
-    // 1) 粘性会话：仍存活就继续跟随，避免多个工作会话之间来回切换
+    // 1) 粘性会话：仍存活就继续跟随，避免多个工作会话之间来回切换；
+    //    但旧会话长时间静默而其它会话正在活跃写入时让位（迟滞 3 秒，避免来回跳）
     if (this.stickySessionId) {
       const pinned = alive.filter((s) => s.sessionId === this.stickySessionId)[0];
       if (pinned) {
-        const pinnedBusy = pinned.status === 'busy' && now - (pinned.updatedAt || 0) < 15 * 60 * 1000;
-        const pinnedRecent = now - (pinned.updatedAt || 0) < 90 * 1000;
-        const otherBusy = alive.some((s) => s.sessionId !== pinned.sessionId && s.status === 'busy' && now - (s.updatedAt || 0) < 90 * 1000);
-        // 当前会话仍在忙或刚更新，或没有别的会话在工作（保留已完成状态展示）→ 保持跟随
-        if (pinnedBusy || pinnedRecent || !otherBusy) {
-          const attached = this.attachTranscript(pinned);
-          if (attached) return attached;
+        const pinnedFresh = now - (pinned.updatedAt || 0) < STICKY_YIELD_MS;
+        const fresher = alive.filter((s) => s.sessionId !== pinned.sessionId && s.status === 'busy' &&
+          now - (s.updatedAt || 0) < 15000 && (s.updatedAt || 0) > (pinned.updatedAt || 0) + 3000)[0];
+        if (fresher && !pinnedFresh) {
+          // 让位：释放粘性，走默认选择（按活跃度取最新）
+          this.stickySessionId = null;
+        } else {
+          const otherBusy = alive.some((s) => s.sessionId !== pinned.sessionId && s.status === 'busy' && now - (s.updatedAt || 0) < 90 * 1000);
+          // 当前会话刚更新，或没有别的会话在工作（保留已完成状态展示）→ 保持跟随
+          if (pinnedFresh || !otherBusy) {
+            const attached = this.attachTranscript(pinned);
+            if (attached) return attached;
+          }
         }
       } else {
         // 粘性会话已结束/关闭，释放并走默认选择
@@ -1017,6 +1065,7 @@ class ClaudeWatcher extends EventEmitter {
         state = entry.parser.getState(session, {
           now: now,
           approvalHeuristicMs: this.approvalHeuristicMs,
+          suppressHeuristic: this.suppressHeuristic,
           estimateCost: (tokens, model) => this.estimateCost(tokens, model)
         });
       } catch (e) { continue; }
@@ -1038,19 +1087,37 @@ class ClaudeWatcher extends EventEmitter {
       const forced = states.filter((s) => s.sessionId === this.forcedSessionId)[0];
       if (forced) return forced;
     }
-    const isUrgent = (s) => s.status === 'awaiting_approval' || s.status === 'awaiting_input' || s.status === 'working';
+    const isUrgent = (s) => (s.status === 'awaiting_approval' || s.status === 'awaiting_input') && !isHeuristicAwaiting(s) ||
+      (s.status === 'working' && !s.stalled);
     if (this.stickySessionId) {
       const sticky = states.filter((s) => s.sessionId === this.stickySessionId)[0];
       if (sticky) {
-        const stickyUrgent = isUrgent(sticky);
-        const otherUrgent = states.some((s) => s !== sticky && isUrgent(s));
-        if (stickyUrgent || !otherUrgent) return sticky;
+        const now = this.now();
+        const stickyConfirmed = (sticky.status === 'awaiting_approval' || sticky.status === 'awaiting_input') && !isHeuristicAwaiting(sticky);
+        if (stickyConfirmed) return sticky;
+        const stickySeen = Math.max(sticky.registryUpdatedAt || 0, sticky.lastActivityAt || 0);
+        const stickyFresh = now - stickySeen < STICKY_YIELD_MS;
+        const fresher = states.filter((s) => {
+          if (s === sticky || s.stalled) return false;
+          if (!(s.status === 'working' || ((s.status === 'awaiting_approval' || s.status === 'awaiting_input') && !isHeuristicAwaiting(s)))) return false;
+          const seen = Math.max(s.registryUpdatedAt || 0, s.lastActivityAt || 0);
+          return now - seen < 15000 && seen > stickySeen + 3000;
+        })[0];
+        if (fresher && !stickyFresh) {
+          // 粘性会话已静默较久，且存在更新鲜的活跃会话 → 让位（去抖：新会话需胜出 3 秒）
+          this.stickySessionId = null;
+        } else {
+          const stickyUrgent = isUrgent(sticky);
+          const otherUrgent = states.some((s) => s !== sticky && isUrgent(s));
+          if (stickyUrgent || !otherUrgent) return sticky;
+        }
       }
     }
     const score = (s) => {
-      if (s.status === 'awaiting_approval') return 100;
-      if (s.status === 'awaiting_input') return 90;
-      if (s.status === 'working') return 80;
+      const heuristicAwait = isHeuristicAwaiting(s);
+      if (s.status === 'awaiting_approval') return heuristicAwait ? 70 : 100;
+      if (s.status === 'awaiting_input') return heuristicAwait ? 65 : 90;
+      if (s.status === 'working') return s.stalled ? 55 : 80;
       if (s.status === 'paused') return 50;
       if (s.status === 'error') return 40;
       if (s.status === 'done') return 30;
@@ -1067,7 +1134,7 @@ class ClaudeWatcher extends EventEmitter {
   }
 
   emitSessions(states, now) {
-    const sig = states.map((s) => [s.sessionKey, s.status, s.shortTitle, s.phaseLabel, s.phaseDetail, s.progress, s.progressKnown, s.stepsCompleted, s.lastActivityAt, s.approval && s.approval.id, s.errorCount, (s.subagents || []).length].join(':')).join('|');
+    const sig = states.map((s) => [s.sessionKey, s.status, s.shortTitle, s.phaseLabel, s.phaseDetail, s.progress, s.progressKnown, s.stepsCompleted, s.lastActivityAt, s.approval && s.approval.id, s.approvalHint && s.approvalHint.id, s.stalled ? 1 : 0, s.errorCount, (s.subagents || []).length].join(':')).join('|');
     if (sig === this.lastSessionsSignature) {
       const active = states.some((s) => s.status === 'working' || s.status === 'awaiting_approval' || s.status === 'awaiting_input');
       if (!active || now - this.lastSessionsEmitAt < 1000) return;
@@ -1110,7 +1177,8 @@ class ClaudeWatcher extends EventEmitter {
       (state.phases || []).map((p) => p.state + ':' + p.label).join('|'),
       (state.outputs || []).join('|'), (state.logs || []).length,
       state.logs && state.logs.length ? state.logs[state.logs.length - 1].t + state.logs[state.logs.length - 1].text : '',
-      state.model, state.contextTokens
+      state.model, state.contextTokens,
+      state.approvalHint && state.approvalHint.id, state.stalled ? 1 : 0
     ].join('\u0001');
     if (sig === this.lastSignature) {
       const active = state.status === 'working' || state.status === 'awaiting_approval' || state.status === 'awaiting_input';
@@ -1128,5 +1196,9 @@ module.exports = {
   describeTool,
   summaryOfPrompt,
   cleanText,
-  DONE_GRACE_MS
+  isLongRunningTool,
+  DONE_GRACE_MS,
+  PENDING_STALL_MS,
+  ABANDON_SETTLE_MS,
+  STICKY_YIELD_MS
 };

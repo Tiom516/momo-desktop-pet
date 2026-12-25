@@ -658,6 +658,20 @@ function approvalHookStatus() {
   return Object.assign({ tokenReady: !!bridgeToken }, info);
 }
 
+// Hook 已安装时审批由 Hook 事件高置信度上报，关闭启发式弱提示，避免重复与误报
+function syncClaudeHeuristic() {
+  if (!claudeWatcher) return;
+  let hookOn = false;
+  try {
+    const hs = approvalHookStatus();
+    hookOn = !!(hs && (hs.installed || hs.permissionInstalled));
+  } catch (e) { hookOn = false; }
+  if (claudeWatcher.suppressHeuristic !== hookOn) {
+    claudeWatcher.suppressHeuristic = hookOn;
+    try { claudeWatcher.tick(); } catch (e) { /* ignore */ }
+  }
+}
+
 /* ----------------------------- Agent 启动联动 ----------------------------- */
 
 function autoWatcherDisabledByEnv() {
@@ -1120,6 +1134,7 @@ function handleSettingsChange(next) {
   }
   if (changed.approval && claudeWatcher && next.approval) {
     claudeWatcher.approvalHeuristicMs = Math.max(5000, (Number(next.approval.heuristicSec) || 25) * 1000);
+    syncClaudeHeuristic();
   }
   if (changed.agents && agentHub) {
     agentHub.refresh();
@@ -1509,11 +1524,13 @@ function registerIpc() {
       timeoutMs: ((settings && settings.approval && settings.approval.timeoutSec) || 25) * 1000
     });
     if (res && res.ok && settingsStore) settingsStore.update({ approval: { hookEnabled: true } });
+    syncClaudeHeuristic();
     return Object.assign({}, res, { status: approvalHookStatus() });
   });
   ipcMain.handle('approval:hook-uninstall', () => {
     const res = hookInstaller.uninstall({ claudeDir: claudeDir() });
     if (res && res.ok && settingsStore) settingsStore.update({ approval: { hookEnabled: false } });
+    syncClaudeHeuristic();
     return Object.assign({}, res, { status: approvalHookStatus() });
   });
 
@@ -1820,6 +1837,7 @@ function startAgentHub() {
   });
   claudeWatcher = agentHub.claudeWatcher;
   if (settings && settings.approval) claudeWatcher.approvalHeuristicMs = Math.max(5000, (Number(settings.approval.heuristicSec) || 25) * 1000);
+  syncClaudeHeuristic();
   watcher = claudeWatcher;
   agentHub.on('update', (info) => {
     const prevStatus = claudeState ? claudeState.status : null;
@@ -1888,6 +1906,7 @@ function handleApprovalNotifications(sessions) {
   const activeIds = new Set();
   for (const s of sessions) {
     if (s.status !== 'awaiting_approval' && s.status !== 'awaiting_input') continue;
+    if (s.approval && s.approval.confidence === 'low') continue; // 启发式弱提示不弹通知/气泡
     if (!agentNotifyEnabled(s.agentId || s.source || 'bridge')) continue;
     const ap = s.approval || { id: 'pending', title: s.phaseLabel || '等待确认', detail: s.phaseDetail || '' };
     const aid = (s.sessionKey || '') + '|' + ap.id;
@@ -2127,15 +2146,25 @@ function startBridgeServer() {
     const url = (req.url || '').split('?')[0];
 
     if (req.method === 'GET' && url === '/health') {
+      const hookPending = approvalService ? approvalService.listPending() : [];
+      const hubConfirmed = (agentHub ? agentHub.getSessions() : []).filter((s) =>
+        (s.status === 'awaiting_approval' || s.status === 'awaiting_input') &&
+        !(s.approval && s.approval.confidence === 'low'));
+      const hubKeys = new Set(hubConfirmed.map((s) => s.sessionKey));
+      let extraHook = 0;
+      for (const r of hookPending) if (!hubKeys.has(r.sessionKey)) extraHook++;
       writeJson(res, 200, {
         ok: true,
         app: APP_NAME,
         bridgePort: BRIDGE_PORT,
         claudeSessionId: claudeState ? claudeState.sessionId : null,
         activeAgent: claudeState ? claudeState.agentId : null,
+        activeSessionKey: claudeState ? claudeState.sessionKey : null,
+        activeStatus: claudeState ? claudeState.status : 'idle',
         sessions: latestSessions.length,
         memoryMb: totalMemoryMb(),
-        pendingApprovals: approvalService ? approvalService.listPending().length : 0
+        pendingApprovals: hubConfirmed.length + extraHook,
+        hookApprovals: hookPending.length
       });
       return;
     }

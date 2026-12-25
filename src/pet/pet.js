@@ -1160,12 +1160,15 @@
       ].join(':');
     }) : [];
     var apMain = state.approval || null;
+    var apHint = state.approvalHint || null;
     return JSON.stringify([
       state.status || '', state.taskId || '', state.shortTitle || state.title || '',
       state.phaseLabel || '', state.phaseDetail || '', state.progress || 0,
       state.progressKnown !== false, state.stepsCompleted || 0,
       state.agentLabel || '', state.agentId || '',
+      state.stalled ? 1 : 0,
       apMain ? [apMain.id || '', apMain.title || '', apMain.confidence || '', apMain.riskLevel || ''].join(':') : '',
+      apHint ? [apHint.id || '', apHint.title || '', apHint.confidence || ''].join(':') : '',
       pending
     ]);
   }
@@ -1212,8 +1215,11 @@
     }
     var hadRendered = lastStateVisualKey !== '';
     lastStateVisualKey = stateVisualKey(state);
-    // 等待确认 / 输入提醒卡片（Hook 审批请求可显示允许/拒绝按钮）
-    var pendingList = Array.isArray(state.pendingApprovals) ? state.pendingApprovals : [];
+    // 等待确认 / 输入提醒卡片（仅真实 Hook / 桥接审批；启发式低置信度弱提示不弹审批条）
+    var pendingList = (Array.isArray(state.pendingApprovals) ? state.pendingApprovals : []).filter(function (pa) {
+      var ap0 = (pa && pa.approval) || {};
+      return !(ap0.confidence === 'low' || (pa && pa.confidence === 'low'));
+    });
     currentApproval = pendingList.length ? pendingList[0] : null;
     el.petWorld.classList.toggle('has-approval', pendingList.length > 0);
     if (pendingList.length && el.approvalBar) {
@@ -1281,6 +1287,7 @@
       else if (state.status === 'awaiting_input') phaseLine = '等待输入 · ' + agentPrefix + state.phaseLabel;
       else if (state.status === 'paused') phaseLine = '已暂停 · ' + agentPrefix + state.phaseLabel;
       else if (state.status === 'error') phaseLine = '出错 · ' + agentPrefix + state.phaseLabel;
+      else if (state.stalled) phaseLine = '长时间无输出 · ' + agentPrefix + state.phaseLabel;
       else phaseLine = '进行中 · ' + agentPrefix + state.phaseLabel;
       el.taskPhase.textContent = phaseLine;
       var pctText = known ? (rawProgress + '%') : (state.stepsCompleted ? ('已 ' + state.stepsCompleted + ' 步') : '准备中');
@@ -2164,11 +2171,8 @@
       }
       if (cmd.type === 'approval-alert') {
         var lowConf = !!(cmd.approval && cmd.approval.confidence === 'low');
-        // 启发式“可能在等待确认”是低置信度提醒，静默工作超过阈值就会反复出现；Electron 下不再弹气泡和动画，避免打扰和重绘
-        if (lowConf) {
-          if (cmd.sound !== false) sfx('attention');
-          return;
-        }
+        // 启发式“可能在等待确认”是低置信度弱提示：不弹气泡、不响提示音、不重绘，避免打扰和误报
+        if (lowConf) return;
         if (napping) wakeUp(true);
         setExpr('wink', 2200);
         say(cmd.message || '有任务在等你确认哦～', { duration: 5200, force: true });
