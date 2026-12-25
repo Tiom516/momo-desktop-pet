@@ -1,27 +1,46 @@
 # MOMO 桌宠 · Desktop Pet for AI Agents
 
-> 一只住在你桌面上的 3D Q 版桌宠：实时汇报 Claude Code / Codex / WorkBuddy 等 AI Agent 的工作进度，把权限审批送到你面前，还会在你专注时陪你计时、在电脑过热时提醒你休息。
+> ✨ 一只住在你桌面上的 3D Q 版 AI Agent 伙伴：实时汇报 Claude Code / Codex / WorkBuddy 的工作进度，把权限审批送到你面前，还能陪你专注、盯着电脑健康，并在任务完成时递上一份结构化总结。
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](https://nodejs.org)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#平台支持)
+[![GitHub stars](https://img.shields.io/github/stars/18309696458/momo-desktop-pet?style=social)](https://github.com/18309696458/momo-desktop-pet/stargazers)
 
-**简体中文** | [English summary](#english)
+**简体中文** | [English summary](#english) | [快速开始](#快速开始) | [支持的 Agent](#支持的-agent) | [文档](#文档)
 
 ![MOMO 桌宠主界面](docs/images/pet-main.webp)
 
 ## 这是什么
 
-**MOMO 桌宠** 是一个基于 Electron 的**桌面伙伴 + AI Agent 实时工作台**。它不只是一个会动的小人：当你用 Claude Code、Codex、WorkBuddy 等 Agent 写代码时，MOMO 会在桌面右下角安静地陪着你——
+**MOMO 桌宠** 是一个基于 Electron 的 **AI Agent 桌面伙伴 + 实时工作台**。它不只是一个会动的小人：当你用 Claude Code、Codex、WorkBuddy 等 Agent 写代码时，MOMO 会坐在桌面右下角陪着你，同时把 AI 的工作过程变得看得见、管得住、问得清——
 
-- **看得见进度**：头顶任务胶囊实时显示当前任务标题、所处阶段与完成百分比，阶段切换、工具执行、等待确认、出错、完成都有对应表情和动作；
-- **管得了审批**：Claude Code 的权限确认请求会直接弹到桌宠上，点一下「允许」或「拒绝」即可，高风险命令还会二次确认；
-- **叫得醒你**：Agent 一启动，桌宠自动出现；电脑 CPU / 内存 / 磁盘 / 温度异常时推送健康告警，久坐和用眼超时提醒你休息；
-- **陪得住你**：摸摸头、投喂糖果、聊聊天、跳支舞、打盹、打气，左键戳一戳有 6 种心情反应，还可以换角色、换皮肤；
-- **问得清楚**：内置 AI 助手可以基于当前实时工作上下文聊天，任务完成后自动生成结构化总结卡片；
-- **装得简单**：一条 `npm` 命令加一句「按 AGENTS.md 帮我安装」，你的 AI Agent 就能替你完成依赖安装、Hook 配置、环境体检与启动。
+- **👀 看得见进度**：头顶任务胶囊实时显示当前任务标题、所处阶段与完成百分比；阶段切换、工具执行、等待确认、出错、完成都有对应表情、动作与粒子反馈；
+- **🛡️ 管得了审批**：Claude Code 的权限确认请求直接弹到桌宠上，点一下「允许」或「拒绝」即可，高风险命令还会二次确认；超时或出错自动回退原生窗口，不阻塞 Agent；
+- **⏰ 叫得醒你**：Agent 一启动，桌宠自动出现；CPU / 内存 / 磁盘 / 温度异常时推送健康告警，久坐和用眼超时提醒你休息；
+- **🐾 陪得住你**：摸摸头、投喂糖果、聊聊天、跳支舞、打盹、打气，左键戳一戳有 6 种心情反应，6 个原创角色 × 18 套皮肤随时切换；
+- **🧠 问得清楚**：内置 AI 助手基于当前实时工作上下文聊天，任务完成后自动生成「标题 / 概述 / 改动 / 决策 / 风险 / 后续建议」总结卡片；
+- **📊 工作台一览**：步骤与日志、交付物、多会话面板、系统健康、审批中心、专注计时、健康告警与 7 个标签页的设置中心；
+- **⚡ 装得简单**：一条 `npm` 命令加一句「按 AGENTS.md 帮我安装」，你的 AI Agent 就能替你完成依赖安装、Hook 配置、环境体检与启动。
 
 它由三层组成：**桌宠展示层**（透明置顶小窗里的角色、动作与气泡）、**实时工作台**（步骤 / 日志 / 多会话 / 健康 / 审批 / 设置的中心面板）、**接入与自动化层**（只读监听各 Agent 会话文件、Hook 桥接、本地 HTTP 接口与 CLI）。所有运行期数据只保存在本机用户目录，仓库目录始终保持干净。
+
+### 适合谁
+
+- 每天用 **Claude Code / Codex CLI / WorkBuddy** 等 Agent 写代码，想知道「它现在做到哪一步、用了多少 Token」的开发者；
+- 希望把 Agent 的**权限确认**从终端搬到桌面，点一下就放行或拒绝的人；
+- 喜欢**桌面宠物、原创角色与皮肤**，想给工作台添一点陪伴感的人；
+- 长时间用电脑，需要**番茄钟、久坐 / 护眼提醒与系统健康告警**的人。
+
+### 设计原则
+
+| 原则 | 落地方式 |
+|---|---|
+| **非侵入** | 默认只读会话文件、不改任何 Agent 配置；Hook 安装前自动备份，只增删 MOMO 自己的条目 |
+| **本地优先** | 无账号、无遥测；API Key 用系统安全存储加密，只在本机主进程使用 |
+| **可逆** | `momo-pet setup` 记录 `setup-manifest.json`，`momo-pet uninstall` 可精确移除并保留或清理用户数据 |
+| **轻量** | Motion Clock 统一低频驱动、三档动效自动降档、任务台懒加载、系统健康按需采样 |
+| **跨平台** | Windows 完整支持、macOS 支持、Linux 降级运行；统一 `paths.js` 管理路径与 Hook 启动器 |
 
 ## 桌宠体验
 
@@ -164,7 +183,7 @@ Agent 会读取仓库根目录的 [AGENTS.md](AGENTS.md)，执行 `npm install` 
 需要 [Node.js](https://nodejs.org) >= 22.12（Electron 45 的安装脚本要求；已有 `node_modules` 时可运行于更早版本）。
 
 ```bash
-git clone https://github.com/wangyifan030516-dot/momo-desktop-pet.git
+git clone https://github.com/18309696458/momo-desktop-pet.git
 cd momo-desktop-pet
 npm install          # 会下载 Electron（约 100MB）
 npm run doctor       # 环境体检
@@ -191,7 +210,7 @@ momo-pet start
 
 ### 方式四：安装包
 
-在 [GitHub Releases](https://github.com/wangyifan030516-dot/momo-desktop-pet/releases) 下载 Windows / macOS / Linux 安装包。首次启动后在桌宠菜单中打开工作台 → 设置，可一键安装 Claude Hook 与登录自启。
+在 [GitHub Releases](https://github.com/18309696458/momo-desktop-pet/releases) 下载 Windows / macOS / Linux 安装包。首次启动后在桌宠菜单中打开工作台 → 设置，可一键安装 Claude Hook 与登录自启。
 
 > 详细步骤、FAQ 与卸载说明见 [docs/INSTALL.md](docs/INSTALL.md)。
 
@@ -289,7 +308,7 @@ Highlights:
 - **Easy setup, non-invasive and reversible**: `npm run setup -- --yes` configures tokens, a stable hook launcher under userData, optional Claude hooks (backed up, idempotent) and optional login autostart; `momo-pet uninstall` removes only MOMO entries. `AGENTS.md` lets any AI agent perform the installation for you.
 
 ```bash
-git clone https://github.com/wangyifan030516-dot/momo-desktop-pet.git
+git clone https://github.com/18309696458/momo-desktop-pet.git
 cd momo-desktop-pet
 npm install
 npm run doctor

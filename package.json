@@ -64,11 +64,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/wangyifan030516-dot/momo-desktop-pet.git"
+    "url": "git+https://github.com/18309696458/momo-desktop-pet.git"
   },
-  "homepage": "https://github.com/wangyifan030516-dot/momo-desktop-pet#readme",
+  "homepage": "https://github.com/18309696458/momo-desktop-pet#readme",
   "bugs": {
-    "url": "https://github.com/wangyifan030516-dot/momo-desktop-pet/issues"
+    "url": "https://github.com/18309696458/momo-desktop-pet/issues"
   },
   "dependencies": {
     "electron": "^45.8.2"

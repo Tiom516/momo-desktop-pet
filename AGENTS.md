@@ -7,7 +7,7 @@
 MOMO 桌宠是一个 Electron 桌面宠物 + 实时工作台：只读监听本机 AI Agent 的会话文件（Claude Code、Codex、WorkBuddy 等），在桌面上实时显示工作进度，并可选提供审批转发、AI 总结、专注计时、健康告警与角色皮肤。所有运行期数据保存在用户目录，不写入仓库目录。
 
 - 包名：`momo-desktop-pet`（npm），CLI 命令：`momo-pet`
-- 仓库：https://github.com/wangyifan030516-dot/momo-desktop-pet
+- 仓库：https://github.com/18309696458/momo-desktop-pet
 - 要求：Node.js >= 22.12.0（Electron 45 安装脚本要求）
 
 ## 当用户要求「安装 / 配置 MOMO 桌宠」时
