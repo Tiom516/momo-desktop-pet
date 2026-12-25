@@ -20,6 +20,7 @@
     "extensions/",
     "scripts/agent-report.js",
     "scripts/pet-report.js",
+    "scripts/ensure-electron.js",
     "scripts/serve.js",
     "docs/",
     "AGENTS.md",
@@ -37,6 +38,7 @@
     "dev": "node bin/momo-pet.js start",
     "setup": "node bin/momo-pet.js setup",
     "doctor": "node bin/momo-pet.js doctor",
+    "postinstall": "node scripts/ensure-electron.js",
     "preview": "node scripts/serve.js",
     "smoke": "node scripts/run-smoke.js",
     "test:watcher": "node scripts/test-watcher.js",
@@ -64,11 +66,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/18309696458/momo-desktop-pet.git"
+    "url": "git+https://github.com/Tiom516/momo-desktop-pet.git"
   },
-  "homepage": "https://github.com/18309696458/momo-desktop-pet#readme",
+  "homepage": "https://github.com/Tiom516/momo-desktop-pet#readme",
   "bugs": {
-    "url": "https://github.com/18309696458/momo-desktop-pet/issues"
+    "url": "https://github.com/Tiom516/momo-desktop-pet/issues"
   },
   "dependencies": {
     "electron": "^45.8.2"

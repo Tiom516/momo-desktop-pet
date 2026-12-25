@@ -85,7 +85,7 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
 
   const tmpUser = fs.mkdtempSync(path.join(os.tmpdir(), 'momo-ui-features-'));
   const app = await electron.launch({
-    executablePath: path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe'),
+    executablePath: require('../electron/paths').electronBinaryPath(ROOT),
     args: ['.'],
     cwd: ROOT,
     env: Object.assign({}, process.env, {

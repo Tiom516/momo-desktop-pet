@@ -5,7 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](https://nodejs.org)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#平台支持)
-[![GitHub stars](https://img.shields.io/github/stars/18309696458/momo-desktop-pet?style=social)](https://github.com/18309696458/momo-desktop-pet/stargazers)
+[![GitHub stars](https://img.shields.io/github/stars/Tiom516/momo-desktop-pet?style=social)](https://github.com/Tiom516/momo-desktop-pet/stargazers)
 
 **简体中文** | [English summary](#english) | [快速开始](#快速开始) | [支持的 Agent](#支持的-agent) | [文档](#文档)
 
@@ -183,7 +183,7 @@ Agent 会读取仓库根目录的 [AGENTS.md](AGENTS.md)，执行 `npm install` 
 需要 [Node.js](https://nodejs.org) >= 22.12（Electron 45 的安装脚本要求；已有 `node_modules` 时可运行于更早版本）。
 
 ```bash
-git clone https://github.com/18309696458/momo-desktop-pet.git
+git clone https://github.com/Tiom516/momo-desktop-pet.git
 cd momo-desktop-pet
 npm install          # 会下载 Electron（约 100MB）
 npm run doctor       # 环境体检
@@ -210,7 +210,7 @@ momo-pet start
 
 ### 方式四：安装包
 
-在 [GitHub Releases](https://github.com/18309696458/momo-desktop-pet/releases) 下载 Windows / macOS / Linux 安装包。首次启动后在桌宠菜单中打开工作台 → 设置，可一键安装 Claude Hook 与登录自启。
+在 [GitHub Releases](https://github.com/Tiom516/momo-desktop-pet/releases) 下载 Windows / macOS / Linux 安装包。首次启动后在桌宠菜单中打开工作台 → 设置，可一键安装 Claude Hook 与登录自启。
 
 > 详细步骤、FAQ 与卸载说明见 [docs/INSTALL.md](docs/INSTALL.md)。
 
@@ -308,7 +308,7 @@ Highlights:
 - **Easy setup, non-invasive and reversible**: `npm run setup -- --yes` configures tokens, a stable hook launcher under userData, optional Claude hooks (backed up, idempotent) and optional login autostart; `momo-pet uninstall` removes only MOMO entries. `AGENTS.md` lets any AI agent perform the installation for you.
 
 ```bash
-git clone https://github.com/18309696458/momo-desktop-pet.git
+git clone https://github.com/Tiom516/momo-desktop-pet.git
 cd momo-desktop-pet
 npm install
 npm run doctor

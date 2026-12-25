@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   process.on('exit', () => { try { fs.rmSync(tmpUser, { recursive: true, force: true }); } catch (e) { /* ignore */ } });
   const bridgePort = process.env.MOMO_BRIDGE_PORT || '47397';
   const app = await electron.launch({
-    executablePath: path.join(ROOT, 'node_modules', 'electron', 'dist', 'electron.exe'),
+    executablePath: require('../electron/paths').electronBinaryPath(ROOT),
     args: ['.'],
     cwd: ROOT,
     env: Object.assign({}, process.env, { MOMO_USER_DATA: tmpUser, MOMO_BRIDGE_PORT: bridgePort, MOMO_CCSWITCH_DISABLE: '1', MOMO_DISABLE_WATCHER: '1' })

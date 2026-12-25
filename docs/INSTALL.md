@@ -17,7 +17,7 @@ Agent 会根据 [AGENTS.md](../AGENTS.md) 执行固定步骤，并汇报改了�
 ## 方式 B：源码安装
 
 ```bash
-git clone https://github.com/18309696458/momo-desktop-pet.git
+git clone https://github.com/Tiom516/momo-desktop-pet.git
 cd momo-desktop-pet
 npm install
 npm run doctor
@@ -74,7 +74,7 @@ npm update -g momo-desktop-pet
 
 ## 方式 D：GitHub Releases 安装包
 
-在 [Releases](https://github.com/18309696458/momo-desktop-pet/releases) 下载对应平台产物：
+在 [Releases](https://github.com/Tiom516/momo-desktop-pet/releases) 下载对应平台产物：
 
 - Windows：`MOMO桌宠-Setup-*.exe`（NSIS 安装器）或便携版 `*.exe`
 - macOS：`*.dmg` / `*.zip`
