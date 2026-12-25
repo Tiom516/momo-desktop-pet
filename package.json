@@ -1,6 +1,6 @@
 {
   "name": "momo-desktop-pet",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "description": "MOMO 桌宠 — 3D Q 版桌面宠物 + AI Agent 实时工作台：实时监测 Claude Code/Codex/WorkBuddy 等 Agent 的工作进度与电脑健康状态，支持审批转发、AI 对话与任务总结、专注计时、健康告警、6 个原创角色 × 3 套皮肤与 npm 一键自动配置",
   "main": "electron/main.js",
   "bin": {
@@ -28,7 +28,10 @@
     "README.md",
     "LICENSE",
     "SECURITY.md",
-    "CONTRIBUTING.md"
+    "CONTRIBUTING.md",
+    "!docs/PROMOTION.md",
+    "!docs/PROMOTION-CODE-PLAN.md",
+    "README.en.md"
   ],
   "engines": {
     "node": ">=22.12.0"
@@ -49,8 +52,17 @@
     "test:features-ui": "node scripts/test-features-ui.js",
     "test:browser": "node scripts/e2e-browser.js",
     "test:electron": "node scripts/test-electron-ui.js",
-    "test:unit": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-features.js",
-    "test": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-features.js && node scripts/test-electron-ui.js"
+    "test:unit": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-i18n.js && node scripts/test-promotion.js && node scripts/test-features.js",
+    "test": "node scripts/test-watcher.js && node scripts/test-agent-hub.js && node scripts/test-characters.js && node scripts/test-cli.js && node scripts/test-features.js && node scripts/test-electron-ui.js",
+    "demo": "node scripts/demo.js",
+    "test:i18n": "node scripts/test-i18n.js",
+    "test:promotion": "node scripts/test-promotion.js",
+    "test:packaged": "node scripts/test-packaged.js",
+    "build:win": "node scripts/build-dist.js --win",
+    "build:mac": "node scripts/build-dist.js --mac",
+    "build:linux": "node scripts/build-dist.js --linux",
+    "dist": "node scripts/build-dist.js",
+    "prepublishOnly": "npm run test:unit"
   },
   "keywords": [
     "desktop-pet",
@@ -60,7 +72,14 @@
     "codex",
     "workbuddy",
     "ai-agent",
-    "companion"
+    "companion",
+    "desktop-companion",
+    "task-summary",
+    "focus-timer",
+    "pomodoro",
+    "approval",
+    "character-skins",
+    "ai-assistant"
   ],
   "author": "wangyifan030516-dot",
   "license": "MIT",
@@ -76,11 +95,12 @@
     "electron": "^45.8.2"
   },
   "devDependencies": {
+    "electron-builder": "^26.18.0",
     "playwright-core": "^1.66.1"
   },
   "build": {
     "appId": "com.momo.desktoppet",
-    "productName": "MOMO桌宠",
+    "productName": "MOMO Desktop Pet",
     "directories": {
       "output": "dist"
     },
@@ -110,11 +130,15 @@
         "nsis",
         "portable"
       ],
-      "icon": "assets/icon.ico"
+      "icon": "assets/icon.ico",
+      "artifactName": "MOMO-Pet-${version}-win-${arch}.${ext}"
     },
     "nsis": {
       "oneClick": false,
-      "allowToChangeInstallationDirectory": true
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "MOMO 桌宠",
+      "artifactName": "MOMO-Pet-Setup-${version}-${arch}.${ext}"
     },
     "mac": {
       "target": [
@@ -122,14 +146,23 @@
         "zip"
       ],
       "icon": "assets/icon.png",
-      "category": "public.app-category.utilities"
+      "category": "public.app-category.utilities",
+      "artifactName": "MOMO-Pet-${version}-mac-${arch}.${ext}"
     },
     "linux": {
       "target": [
         "AppImage"
       ],
       "category": "Utility",
-      "icon": "assets/icon.png"
-    }
+      "icon": "assets/icon.png",
+      "artifactName": "MOMO-Pet-${version}-linux-${arch}.${ext}"
+    },
+    "portable": {
+      "artifactName": "MOMO-Pet-Portable-${version}-${arch}.${ext}"
+    },
+    "electronDist": "node_modules/electron/dist"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

@@ -421,6 +421,30 @@
       </div>
     </div>
 
+    <!-- 首次启动引导 -->
+    <div class="modal-layer" id="welcomeModal" hidden>
+      <div class="modal welcome-modal" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle">
+        <button class="modal-close" id="welcomeClose" type="button" aria-label="关闭">
+          <span data-icon="x"></span>
+        </button>
+        <p class="card-kicker" data-i18n="welcome.kicker">WELCOME</p>
+        <h2 id="welcomeTitle" data-i18n="welcome.title">欢迎使用 MOMO 桌宠</h2>
+        <p class="modal-sub" data-i18n="welcome.subtitle">三个小步骤，让 MOMO 开始陪你写代码。</p>
+        <div class="welcome-steps" id="welcomeSteps">
+          <div class="welcome-step" data-wstep="1"><b>1</b><span data-i18n="welcome.step1">选个角色</span></div>
+          <div class="welcome-step" data-wstep="2"><b>2</b><span data-i18n="welcome.step2">环境体检</span></div>
+          <div class="welcome-step" data-wstep="3"><b>3</b><span data-i18n="welcome.step3">开始使用</span></div>
+        </div>
+        <div class="welcome-body" id="welcomeBody"></div>
+        <div class="modal-actions welcome-actions">
+          <button class="btn btn-ghost" id="welcomeSkip" type="button" data-i18n="welcome.skip">跳过引导</button>
+          <span class="welcome-spacer"></span>
+          <button class="btn btn-ghost" id="welcomeBack" type="button" data-i18n="common.back">上一步</button>
+          <button class="btn btn-navy" id="welcomeNext" type="button" data-i18n="common.next">下一步</button>
+        </div>
+      </div>
+    </div>
+
     <!-- 设置中心 -->
     <div class="modal-layer" id="settingsModal" hidden>
       <div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
@@ -428,17 +452,17 @@
           <span data-icon="x"></span>
         </button>
         <p class="card-kicker">SETTINGS</p>
-        <h2 id="settingsTitle">设置中心</h2>
-        <p class="modal-sub">修改即时生效并自动保存；API Key 由系统加密保存，不会在界面中回显明文；支持 CC Switch 自动连接与多种 Agent 工具。</p>
+        <h2 id="settingsTitle" data-i18n="settings.title">设置中心</h2>
+        <p class="modal-sub" data-i18n="settings.subtitle">修改即时生效并自动保存；API Key 由系统加密保存，不会在界面中回显明文；支持 CC Switch 自动连接与多种 Agent 工具。</p>
         <div class="settings-layout">
           <nav class="settings-nav" id="settingsNav" aria-label="设置分类">
-            <button type="button" data-settings-tab="general" class="is-on">通用</button>
-            <button type="button" data-settings-tab="agents">Agent 接入</button>
-            <button type="button" data-settings-tab="approval">通知与审批</button>
-            <button type="button" data-settings-tab="ai">AI 助手</button>
-            <button type="button" data-settings-tab="alerts">健康告警</button>
-            <button type="button" data-settings-tab="focus">专注计时</button>
-            <button type="button" data-settings-tab="security">高级与隐私</button>
+            <button type="button" data-settings-tab="general" class="is-on" data-i18n="settings.nav.general">通用</button>
+            <button type="button" data-settings-tab="agents" data-i18n="settings.nav.agents">Agent 接入</button>
+            <button type="button" data-settings-tab="approval" data-i18n="settings.nav.approval">通知与审批</button>
+            <button type="button" data-settings-tab="ai" data-i18n="settings.nav.ai">AI 助手</button>
+            <button type="button" data-settings-tab="alerts" data-i18n="settings.nav.alerts">健康告警</button>
+            <button type="button" data-settings-tab="focus" data-i18n="settings.nav.focus">专注计时</button>
+            <button type="button" data-settings-tab="security" data-i18n="settings.nav.security">高级与隐私</button>
           </nav>
           <div class="settings-body" id="settingsBody"></div>
         </div>
@@ -451,6 +475,8 @@
 
   <script src="../shared/icons.js"></script>
   <script src="../shared/task-engine.js"></script>
+  <script src="../shared/locales.js"></script>
+  <script src="../shared/i18n.js"></script>
   <script src="../shared/bridge.js"></script>
   <script src="task.js"></script>
 </body>

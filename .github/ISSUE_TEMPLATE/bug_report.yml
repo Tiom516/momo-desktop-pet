@@ -1,0 +1,74 @@
+name: 🐛 Bug 报告
+description: 报告一个问题，帮助我们复现并修复
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！提交前请先运行 `momo-pet doctor --json`（或 `npm run doctor -- --json`）并附上结果，**请勿粘贴 API Key、Token 或私人路径**。
+  - type: textarea
+    id: what
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你期望发生什么？
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 运行 ...
+        2. 打开 ...
+        3. 看到 ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: MOMO 版本
+      placeholder: "例如 3.1.0（设置 → 关于，或 momo-pet version）"
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: 操作系统
+      options:
+        - Windows 11
+        - Windows 10
+        - macOS
+        - Linux
+        - 其他
+    validations:
+      required: true
+  - type: input
+    id: node
+    attributes:
+      label: Node.js 版本
+      placeholder: "node -v"
+  - type: dropdown
+    id: agent
+    attributes:
+      label: 相关 Agent
+      multiple: true
+      options:
+        - Claude Code / CC-GUI
+        - Codex CLI
+        - WorkBuddy
+        - Antigravity
+        - 豆包网页端
+        - 通用桥接 / 手动汇报
+        - 与 Agent 无关
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 诊断输出
+      description: 粘贴 `momo-pet doctor --json` 的结果（已脱敏）
+      render: json
+  - type: textarea
+    id: logs
+    attributes:
+      label: 截图 / 日志
+      description: 可直接拖拽图片；终端日志请先脱敏

@@ -36,6 +36,11 @@ const hookInstaller = require('./hook-installer');
 const { agentLabels, supportedAgents, createAgentProcessDetector, normalizeCustomProcesses } = require('./agent-processes');
 const startupWatcher = require('./startup-watcher');
 const paths = require('./paths');
+const diagnostics = require('./diagnostics');
+const updateCheck = require('./update-check');
+const MomoI18n = require('../src/shared/i18n.js');
+const APP_VERSION = require('../package.json').version;
+const REPO_URL = 'https://github.com/Tiom516/momo-desktop-pet';
 
 // 允许通过环境变量指定独立用户数据目录（自动化测试 / 多配置隔离）；
 // 未指定时显式采用跨平台统一路径（与旧版 Windows 默认 %APPDATA%\momo-desktop-pet 保持一致）
@@ -121,6 +126,10 @@ let motionAutoEco = false;
 let motionCpuBadSamples = 0;
 let motionCpuGoodSamples = 0;
 
+// 更新检查 / 多语言
+let updateState = { status: 'idle' };
+let updateAutoTimer = null;
+
 // Agent 启动联动
 let autoAgentTimer = null;
 let knownAgentProcesses = null; // null = 首次探测基线（不触发自动显示）
@@ -188,6 +197,11 @@ function bootstrap() {
     if (aiAutoTimer.unref) aiAutoTimer.unref();
     syncAgentWatcher(settings);
     startAutoAgentWatcher();
+    if (process.argv.includes('--open-workspace')) {
+      setTimeout(() => { if (!taskWin || taskWin.isDestroyed()) createTaskWindow({}); }, 1600);
+    }
+    maybeStartOnboarding();
+    scheduleAutoUpdateCheck();
 
     if (process.argv.includes('--live-shot')) {
       require('./live-shot').run({ app, getPetWin: () => petWin });
@@ -650,6 +664,81 @@ function writeHookLauncherInfo(userData) {
     electronPath: process.execPath,
     appRoot: app.getAppPath(),
     packaged: app.isPackaged
+  });
+}
+
+function mt(key, vars) {
+  try {
+    return MomoI18n.create((settings && settings.general && settings.general.language) || 'auto', app.getLocale()).t(key, vars);
+  } catch (e) { return key; }
+}
+
+function isAllowedExternalUrl(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'https:') return false;
+    if (u.hostname !== 'github.com') return false;
+    return u.pathname === '/Tiom516/momo-desktop-pet' || u.pathname.indexOf('/Tiom516/momo-desktop-pet/') === 0;
+  } catch (e) { return false; }
+}
+
+async function runUpdateCheck() {
+  if (updateState.status === 'checking') return updateState;
+  updateState = { status: 'checking' };
+  let res;
+  try {
+    res = await updateCheck.checkForUpdates({ currentVersion: APP_VERSION });
+  } catch (e) {
+    res = { status: 'error', error: 'EXCEPTION', currentVersion: APP_VERSION };
+  }
+  updateState = Object.assign({ checkedAt: Date.now() }, res);
+  rebuildTrayMenu();
+  return updateState;
+}
+
+function scheduleAutoUpdateCheck() {
+  if (process.argv.includes('--smoke') || process.env.MOMO_DISABLE_UPDATE_CHECK === '1') return;
+  const tick = () => {
+    if (!settings || !settings.general || !settings.general.autoCheckUpdates) return;
+    runUpdateCheck();
+  };
+  const t = setTimeout(tick, 6000);
+  if (t.unref) t.unref();
+  updateAutoTimer = setInterval(tick, 24 * 60 * 60 * 1000);
+  if (updateAutoTimer.unref) updateAutoTimer.unref();
+}
+
+// 全新安装首次启动引导：仅当 settings.onboarding.completed === false 时触发一次
+function maybeStartOnboarding() {
+  if (!settingsStore) return;
+  if (process.argv.includes('--smoke') || process.argv.includes('--demo') || agentTriggeredLaunch) return;
+  if (process.env.MOMO_SKIP_ONBOARDING === '1' || process.env.MOMO_DEMO === '1') return;
+  const cur = settingsStore.get();
+  if (!cur || !cur.onboarding || cur.onboarding.completed) return;
+  setTimeout(() => {
+    if (!settingsStore) return;
+    const s2 = settingsStore.get();
+    if (!s2 || !s2.onboarding || s2.onboarding.completed) return;
+    if (!taskWin || taskWin.isDestroyed()) createTaskWindow({ panel: 'welcome' });
+    else sendToTask({ type: 'open-panel', panel: 'welcome' });
+  }, 1600);
+}
+
+function onTrayCheckUpdates() {
+  if (updateState.status === 'update-available' && updateState.url) {
+    try { shell.openExternal(updateState.url); } catch (e) { /* ignore */ }
+    return;
+  }
+  runUpdateCheck().then((res) => {
+    if (res.status === 'update-available' && res.url) {
+      try { shell.openExternal(res.url); } catch (e) { /* ignore */ }
+      return;
+    }
+    try {
+      if (tray && !tray.isDestroyed() && tray.displayBalloon) {
+        tray.displayBalloon({ title: APP_NAME, content: res.status === 'latest' ? mt('settings.about.upToDate') : mt('settings.about.failed') });
+      }
+    } catch (e) { /* ignore */ }
   });
 }
 
@@ -1131,6 +1220,9 @@ function handleSettingsChange(next) {
       motionCpuGoodSamples = 0;
       if (next.general.motionMode === 'eco') setMotionAutoEco(false);
     }
+    if (next.general.autoCheckUpdates && (!prev.general || !prev.general.autoCheckUpdates)) {
+      setTimeout(() => { if (settings && settings.general && settings.general.autoCheckUpdates) runUpdateCheck(); }, 1200);
+    }
   }
   if (changed.approval && claudeWatcher && next.approval) {
     claudeWatcher.approvalHeuristicMs = Math.max(5000, (Number(next.approval.heuristicSec) || 25) * 1000);
@@ -1366,20 +1458,20 @@ function rebuildTrayMenu() {
   if (!tray || tray.isDestroyed()) return;
   const visible = !!(petWin && petWin.isVisible());
   const st = claudeState ? claudeState.status : 'idle';
-  const statusLabel = st === 'awaiting_approval' || st === 'awaiting_input' ? '等待确认' : st === 'working' ? '正在工作' : st === 'done' ? '刚刚完成' : st === 'error' ? '出错' : '空闲中';
+  const statusLabel = (st === 'awaiting_approval' || st === 'awaiting_input') ? mt('tray.status.awaiting') : st === 'working' ? mt('tray.status.working') : st === 'done' ? mt('tray.status.done') : st === 'error' ? mt('tray.status.error') : mt('tray.status.idle');
   const sessions = (agentHub && agentHub.getSessions()) || [];
   const blocks = [];
   const pending = sessions.filter((x) => x.status === 'awaiting_approval' || x.status === 'awaiting_input');
   const hookPending = (approvalService && approvalService.listPending()) || [];
   if (hookPending.length) {
     for (const r of hookPending.slice(0, 3)) {
-      const sub = [{ label: '打开工作台处理', click: () => createTaskWindow({}) }];
+      const sub = [{ label: mt('tray.openWorkspaceHandle'), click: () => createTaskWindow({}) }];
       if (r.riskLevel !== 'high') {
-        sub.push({ label: '允许本次操作', click: () => { if (approvalService) approvalService.decide(r.id, 'allow', {}); } });
+        sub.push({ label: mt('tray.allowOnce'), click: () => { if (approvalService) approvalService.decide(r.id, 'allow', {}); } });
       }
-      sub.push({ label: '拒绝本次操作', click: () => { if (approvalService) approvalService.decide(r.id, 'deny', {}); } });
+      sub.push({ label: mt('tray.denyOnce'), click: () => { if (approvalService) approvalService.decide(r.id, 'deny', {}); } });
       blocks.push({
-        label: '✋ ' + (r.riskLevel === 'high' ? '[高风险] ' : '') + cleanMenuText(r.title + (r.summary ? '：' + r.summary : ''), 24),
+        label: '✋ ' + (r.riskLevel === 'high' ? '[!' + mt('tray.status.awaiting') + '] ' : '') + cleanMenuText(r.title + (r.summary ? '：' + r.summary : ''), 24),
         submenu: sub
       });
     }
@@ -1388,7 +1480,7 @@ function rebuildTrayMenu() {
     const ap = p.approval || {};
     if (hookPending.some((r) => r.sessionKey === p.sessionKey)) continue;
     blocks.push({
-      label: '⏸ ' + (p.agentLabel || p.agentId || 'Agent') + ' 等待确认：' + cleanMenuText(ap.title || p.title || p.phaseLabel || '请查看', 22),
+      label: '⏸ ' + (p.agentLabel || p.agentId || 'Agent') + ' · ' + mt('tray.status.awaiting') + '：' + cleanMenuText(ap.title || p.title || p.phaseLabel || '', 22),
       click: () => focusSessionByKey(p.sessionKey)
     });
   }
@@ -1398,9 +1490,9 @@ function rebuildTrayMenu() {
       blocks.push({
         label: '⚠ ' + cleanMenuText(a.title + '：' + a.message, 28),
         submenu: [
-          { label: '打开工作台查看', click: () => createTaskWindow({}) },
-          { label: '稍后提醒（' + ((settings.alerts && settings.alerts.snoozeMin) || 30) + ' 分钟）', click: () => { try { alertCenter.snooze(a.rule); } catch (e) { /* ignore */ } } },
-          { label: '忽略', click: () => { try { alertCenter.dismiss(a.rule); } catch (e) { /* ignore */ } } }
+          { label: mt('tray.viewInWorkspace'), click: () => createTaskWindow({}) },
+          { label: mt('tray.snooze', { min: (settings.alerts && settings.alerts.snoozeMin) || 30 }), click: () => { try { alertCenter.snooze(a.rule); } catch (e) { /* ignore */ } } },
+          { label: mt('tray.dismiss'), click: () => { try { alertCenter.dismiss(a.rule); } catch (e) { /* ignore */ } } }
         ]
       });
     }
@@ -1409,21 +1501,21 @@ function rebuildTrayMenu() {
   const focusMenu = [];
   if (focusTimer) {
     const fs = focusTimer.getState();
-    const stLabel = fs.status === 'running' ? (fs.mode === 'focus' ? '专注中' : '休息中') : fs.status === 'paused' ? '已暂停' : (fs.mode === 'focus' ? '待机' : '等待休息');
-    focusMenu.push({ label: '当前状态：' + stLabel + '（今日专注 ' + fs.today.focusMinutes + ' 分钟）', enabled: false });
-    focusMenu.push({ label: fs.status === 'running' ? '暂停计时' : fs.status === 'paused' ? '继续计时' : '开始专注', click: () => { try { focusTimer.toggle(); } catch (e) { /* ignore */ } } });
-    focusMenu.push({ label: '跳过当前阶段', click: () => { try { focusTimer.skip(); } catch (e) { /* ignore */ } } });
-    focusMenu.push({ label: '重置计时', click: () => { try { focusTimer.reset(); } catch (e) { /* ignore */ } } });
+    const stKey = fs.status === 'running' ? (fs.mode === 'focus' ? 'tray.focus.state.running' : 'tray.focus.state.break') : fs.status === 'paused' ? 'tray.focus.state.paused' : (fs.mode === 'focus' ? 'tray.focus.state.idle' : 'tray.focus.state.waitBreak');
+    focusMenu.push({ label: mt('tray.focus.current', { state: mt(stKey), min: fs.today.focusMinutes }), enabled: false });
+    focusMenu.push({ label: fs.status === 'running' ? mt('tray.focus.pause') : fs.status === 'paused' ? mt('tray.focus.resume') : mt('tray.focus.start'), click: () => { try { focusTimer.toggle(); } catch (e) { /* ignore */ } } });
+    focusMenu.push({ label: mt('tray.focus.skip'), click: () => { try { focusTimer.skip(); } catch (e) { /* ignore */ } } });
+    focusMenu.push({ label: mt('tray.focus.reset'), click: () => { try { focusTimer.reset(); } catch (e) { /* ignore */ } } });
   } else {
-    focusMenu.push({ label: '专注计时未初始化', enabled: false });
+    focusMenu.push({ label: mt('tray.focus.notReady'), enabled: false });
   }
   const activeKey = claudeState ? claudeState.sessionKey : null;
-  let sessionMenu = [{ label: '没有活跃会话', enabled: false }];
+  let sessionMenu = [{ label: mt('tray.noSessions'), enabled: false }];
   if (sessions.length) {
     sessionMenu = sessions.slice(0, 12).map((x) => {
-      const stLabel = x.status === 'awaiting_approval' || x.status === 'awaiting_input' ? '等待确认' : x.status === 'working' ? '工作中' : x.status === 'done' ? '已完成' : x.status === 'error' ? '出错' : '空闲';
+      const stKey = (x.status === 'awaiting_approval' || x.status === 'awaiting_input') ? 'tray.status.awaiting' : x.status === 'working' ? 'tray.status.working' : x.status === 'done' ? 'tray.status.done' : x.status === 'error' ? 'tray.status.error' : 'tray.status.idle';
       return {
-        label: '[' + (x.agentLabel || x.agentId || 'Agent') + '] ' + cleanMenuText(x.shortTitle || x.projectName || x.sessionId || '会话', 20) + ' · ' + stLabel,
+        label: '[' + (x.agentLabel || x.agentId || 'Agent') + '] ' + cleanMenuText(x.shortTitle || x.projectName || x.sessionId || '', 20) + ' · ' + mt(stKey),
         type: 'radio',
         checked: x.sessionKey === activeKey,
         click: () => { if (agentHub) agentHub.pinSession(x.sessionKey); rebuildTrayMenu(); }
@@ -1431,19 +1523,24 @@ function rebuildTrayMenu() {
     });
   }
   const menu = Menu.buildFromTemplate([
-    { label: visible ? '隐藏 MOMO' : '显示 MOMO', click: togglePetVisibility },
-    { label: '打开实时工作台', click: () => createTaskWindow({}) },
-    { label: '角色与皮肤…', click: () => createTaskWindow({ panel: 'characters' }) },
-    { label: '设置…', click: () => createTaskWindow({ panel: 'settings' }) },
-    { label: '专注计时', submenu: focusMenu },
-    { label: 'Agent 状态：' + statusLabel + (sessions.length > 1 ? (' · ' + sessions.length + ' 个会话') : ''), enabled: false },
-    { label: '跟随会话', submenu: sessionMenu },
+    { label: visible ? mt('tray.hide') : mt('tray.show'), click: togglePetVisibility },
+    { label: mt('tray.openWorkspace'), click: () => createTaskWindow({}) },
+    { label: mt('tray.characters'), click: () => createTaskWindow({ panel: 'characters' }) },
+    { label: mt('tray.settings'), click: () => createTaskWindow({ panel: 'settings' }) },
+    { label: mt('tray.focus'), submenu: focusMenu },
+    { label: mt('tray.statusLine', { status: statusLabel, sessions: sessions.length > 1 ? mt('tray.sessionsSuffix', { n: sessions.length }) : '' }), enabled: false },
+    { label: mt('tray.followSession'), submenu: sessionMenu },
     ...blocks,
     { type: 'separator' },
-    { label: '把 MOMO 放回桌面右下角', click: resetPetPosition },
-    { label: '恢复默认大小（100%）', click: resetPetScale },
+    { label: mt('tray.returnBottomRight'), click: resetPetPosition },
+    { label: mt('tray.resetSize'), click: resetPetScale },
     { type: 'separator' },
-    { label: '退出 MOMO', click: () => { isQuitting = true; app.quit(); } }
+    { label: mt('tray.about'), click: () => createTaskWindow({ panel: 'settings' }) },
+    { label: updateState.status === 'update-available' ? mt('tray.updateAvailable', { version: updateState.latestVersion }) : mt('tray.checkUpdates'), click: onTrayCheckUpdates },
+    { label: mt('tray.github'), click: () => { try { shell.openExternal(REPO_URL); } catch (e) { /* ignore */ } } },
+    { label: mt('tray.reportIssue'), click: () => { try { shell.openExternal(REPO_URL + '/issues'); } catch (e) { /* ignore */ } } },
+    { type: 'separator' },
+    { label: mt('tray.quit'), click: () => { isQuitting = true; app.quit(); } }
   ]);
   tray.setContextMenu(menu);
 }
@@ -1498,6 +1595,32 @@ function registerIpc() {
     dataDir: app.getPath('userData')
   }));
   ipcMain.handle('settings:regenerate-token', () => ({ ok: true, token: regenerateBridgeToken() }));
+
+  // 诊断 / 首次引导 / 更新检查 / 外部链接
+  ipcMain.handle('app:diagnose', async () => {
+    try {
+      return await diagnostics.runDiagnostics({
+        appRoot: app.getAppPath(),
+        userData: app.getPath('userData'),
+        claudeDir: claudeDir(),
+        port: BRIDGE_PORT,
+        version: APP_VERSION
+      });
+    } catch (e) {
+      return { ok: false, error: e && e.message ? e.message : String(e), checks: [], agents: [] };
+    }
+  });
+  ipcMain.handle('app:check-updates', () => runUpdateCheck());
+  ipcMain.handle('app:get-update-state', () => updateState);
+  ipcMain.handle('app:open-external', (_e, url) => {
+    if (!isAllowedExternalUrl(url)) return { ok: false, error: 'BLOCKED_URL' };
+    try { shell.openExternal(String(url)); return { ok: true }; } catch (e) { return { ok: false, error: e && e.message ? e.message : String(e) }; }
+  });
+  ipcMain.handle('onboarding:complete', () => {
+    if (settingsStore) settingsStore.update({ onboarding: { completed: true, version: 1 } });
+    rebuildTrayMenu();
+    return { ok: true };
+  });
   ipcMain.handle('auto:get-status', () => getAutoStatus());
   ipcMain.handle('auto:sync-watcher', () => { syncAgentWatcher(settings); return { ok: true, status: getAutoStatus() }; });
   ipcMain.handle('auto:test-show', () => {

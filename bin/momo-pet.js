@@ -29,6 +29,7 @@ const paths = require(path.join(APP_ROOT, 'electron', 'paths'));
 const hookInstaller = require(path.join(APP_ROOT, 'electron', 'hook-installer'));
 const hookBridge = require(path.join(APP_ROOT, 'electron', 'hook-bridge'));
 const startupWatcher = require(path.join(APP_ROOT, 'electron', 'startup-watcher'));
+const diagnostics = require(path.join(APP_ROOT, 'electron', 'diagnostics'));
 
 const MIN_NODE_RECOMMENDED = '22.12.0';
 
@@ -118,19 +119,8 @@ async function healthCheck(port, timeoutMs) {
   } catch (e) { return null; }
 }
 
-function whichSync(cmd) {
-  try {
-    const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { timeout: 2500, encoding: 'utf8', windowsHide: true });
-    return r.status === 0 ? String(r.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean)[0] || '' : '';
-  } catch (e) { return ''; }
-}
-
 function electronInfo() {
-  const binary = paths.electronBinaryPath(APP_ROOT);
-  let version = '';
-  try { version = require(path.join(APP_ROOT, 'node_modules', 'electron', 'package.json')).version || ''; } catch (e) { version = ''; }
-  if (!version) version = paths.electronVersion(APP_ROOT);
-  return { binary: binary, version: version, ok: !!binary && fs.existsSync(binary) };
+  return diagnostics.electronInfo(APP_ROOT);
 }
 
 function ensureToken(userData) {
@@ -147,20 +137,7 @@ function ensureToken(userData) {
 }
 
 function detectAgents() {
-  const home = os.homedir();
-  const list = [];
-  function add(id, label, pathsList, extra) {
-    const found = pathsList.some((p) => { try { return !!p && fs.existsSync(p); } catch (e) { return false; } });
-    list.push(Object.assign({ id: id, label: label, detected: found, paths: pathsList.filter(Boolean), bin: extra && extra.bin ? extra.bin : '' }, extra || {}));
-  }
-  const claudeBin = whichSync('claude');
-  add('claude', 'Claude Code / CC-GUI', [process.env.MOMO_CLAUDE_DIR || path.join(home, '.claude')], { bin: claudeBin });
-  const codexBin = whichSync('codex');
-  add('codex', 'Codex CLI', [process.env.MOMO_CODEX_DIR || path.join(home, '.codex')], { bin: codexBin });
-  const wbBin = whichSync('workbuddy');
-  add('workbuddy', 'WorkBuddy', [process.env.MOMO_WORKBUDDY_ROOT || path.join(home, 'WorkBuddy-cd'), path.join(home, '.workbuddy')], { bin: wbBin });
-  add('antigravity', 'Antigravity', [path.join(home, '.antigravity'), path.join(home, '.antigravity-ide')], { bin: '' });
-  return list;
+  return diagnostics.detectAgents();
 }
 
 function askYesNo(question, def) {
@@ -238,50 +215,18 @@ async function cmdDoctor(positional, flags) {
   const userData = resolveUserData(flags);
   const claudeDir = resolveClaudeDir(flags);
   const port = resolvePort(userData, flags);
-  const checks = [];
-  function add(name, status, detail) { checks.push({ name: name, status: status, detail: detail || '' }); }
-
-  const ver = String(process.versions.node || '0').split('.').map((n) => Number(n) || 0);
-  const nodeOk = ver[0] > 22 || (ver[0] === 22 && ver[1] >= 12);
-  const ei = electronInfo();
-  // 运行期可在更早 Node 上工作；但全新安装 Electron 45 需要 Node >= 22.12
-  add('node', nodeOk ? 'ok' : (ei.ok ? 'warn' : 'fail'), 'Node ' + process.version + (nodeOk ? '' : '（全新 npm install 需要 >= 22.12；已有 Electron 时可继续使用，建议升级）'));
-  add('platform', 'ok', process.platform + ' ' + process.arch);
-  add('electron', ei.ok ? 'ok' : 'fail', ei.ok ? ('Electron ' + (ei.version || '?') + ' · ' + ei.binary) : '未安装或二进制缺失，请使用 Node >= 22.12 运行 npm install');
-  add('app-files', fs.existsSync(path.join(APP_ROOT, 'src', 'pet', 'index.html')) && fs.existsSync(path.join(APP_ROOT, 'characters')) ? 'ok' : 'fail', APP_ROOT);
-  // 只检查可写性，不主动创建目录（避免 doctor 产生副作用）
-  let writable = false;
-  try {
-    if (fs.existsSync(userData)) {
-      fs.accessSync(userData, fs.constants.W_OK);
-      writable = true;
-    } else {
-      let parent = path.dirname(path.resolve(userData));
-      while (parent && !fs.existsSync(parent)) {
-        const up = path.dirname(parent);
-        if (up === parent) break;
-        parent = up;
-      }
-      fs.accessSync(parent, fs.constants.W_OK);
-      writable = true;
-    }
-  } catch (e) { writable = false; }
-  add('user-data', writable ? 'ok' : 'fail', userData + (fs.existsSync(userData) ? '' : '（尚未创建，首次运行自动创建）'));
-  const health = await healthCheck(port, 900);
-  add('bridge', health ? 'ok' : 'warn', health ? ('运行中 · 127.0.0.1:' + port + ' · 会话 ' + (health.sessions || 0) + ' · 待审批 ' + (health.pendingApprovals || 0)) : ('未运行（端口 ' + port + ' 可稍后随桌宠启动）'));
-  const agents = detectAgents();
-  for (const a of agents) add('agent:' + a.id, a.detected ? 'ok' : 'info', a.detected ? ('已检测到 · ' + a.paths[0] + (a.bin ? ' · CLI ' + a.bin : '')) : '未检测到');
-  const hookInfo = hookInstaller.inspect({ claudeDir: claudeDir });
-  add('claude-hooks', hookInfo.installed ? 'ok' : 'info', hookInfo.installed ? ('已安装 · ' + hookInfo.path) : ('未安装 · ' + claudeDir));
-  const startupInfo = startupWatcher.inspect({});
-  add('startup-watcher', startupInfo.installed ? 'ok' : 'info', startupInfo.installed ? ('已启用 · ' + startupInfo.path) : ('未启用' + (startupInfo.supported ? '' : '（当前平台不支持）')));
-
-  const failed = checks.filter((c) => c.status === 'fail');
-  const summary = { ok: failed.length === 0, app: pkg.name, version: pkg.version, userData: userData, port: port, running: !!health, claudeDir: claudeDir, checks: checks, agents: agents.map((a) => ({ id: a.id, detected: a.detected })) };
-  if (isJson(flags)) { out(JSON.stringify(summary, null, 2)); return failed.length ? 1 : 0; }
+  const summary = await diagnostics.runDiagnostics({
+    appRoot: APP_ROOT,
+    userData: userData,
+    claudeDir: claudeDir,
+    port: port,
+    version: pkg.version
+  });
+  if (isJson(flags)) { out(JSON.stringify(summary, null, 2)); return summary.ok ? 0 : 1; }
   out('MOMO 桌宠体检 · v' + pkg.version);
   const icon = { ok: '[ OK ]', warn: '[WARN]', info: '[ -- ]', fail: '[FAIL]' };
-  for (const c of checks) out('  ' + (icon[c.status] || '[????]') + ' ' + c.name.padEnd(18) + ' ' + c.detail);
+  for (const c of summary.checks) out('  ' + (icon[c.status] || '[????]') + ' ' + c.name.padEnd(18) + ' ' + c.detail);
+  const failed = summary.checks.filter((c) => c.status === 'fail');
   out(failed.length ? '存在 ' + failed.length + ' 项阻塞问题' : '环境就绪');
   return failed.length ? 1 : 0;
 }
@@ -335,6 +280,22 @@ async function cmdHooks(positional, flags) {
   }
   err('未知 hooks 子命令：' + sub + '（支持 status / install / uninstall）');
   return 2;
+}
+
+function markOnboardingCompleted(userData) {
+  const file = paths.settingsPath(userData);
+  let cur = {};
+  try {
+    cur = JSON.parse(fs.readFileSync(file, 'utf8'));
+    if (!cur || typeof cur !== 'object' || Array.isArray(cur)) cur = {};
+  } catch (e) { cur = {}; }
+  cur.onboarding = Object.assign({ version: 1 }, (cur.onboarding && typeof cur.onboarding === 'object') ? cur.onboarding : {}, { completed: true });
+  try {
+    fs.mkdirSync(userData, { recursive: true });
+    const tmp = file + '.tmp-' + process.pid;
+    fs.writeFileSync(tmp, JSON.stringify(cur, null, 2) + '\n', 'utf8');
+    fs.renameSync(tmp, file);
+  } catch (e) { /* ignore */ }
 }
 
 /* ---------------------------------- setup ---------------------------------- */
@@ -446,6 +407,7 @@ async function cmdSetup(positional, flags) {
     };
     try { fs.writeFileSync(manifestFile, JSON.stringify(manifest, null, 2) + '\n', 'utf8'); } catch (e) { /* ignore */ }
     result.manifest = manifestFile;
+    markOnboardingCompleted(userData);
 
     if (wantStart && result.ok) {
       const startRes = await launchElectron({ detach: true, userData: userData });

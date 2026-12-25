@@ -21,7 +21,13 @@ const DEFAULTS = {
     alwaysOnTop: true,
     sound: true,
     sfxVolume: 0.65,
-    motionMode: 'standard' // eco | standard | lively
+    motionMode: 'standard', // eco | standard | lively
+    language: 'auto', // auto | zh-CN | en-US
+    autoCheckUpdates: false
+  },
+  onboarding: {
+    completed: true, // 升级用户默认已完成；全新安装（无 settings.json）在 sanitize 时置为 false
+    version: 1
   },
   approval: {
     hookEnabled: false,
@@ -110,7 +116,8 @@ function toTime(v, def) {
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : def;
 }
 
-function sanitize(input) {
+function sanitize(input, opts) {
+  opts = opts || {};
   input = isObj(input) ? input : {};
   const out = clone(DEFAULTS);
 
@@ -124,6 +131,12 @@ function sanitize(input) {
   out.general.sound = toBool(g.sound, DEFAULTS.general.sound);
   out.general.sfxVolume = toNum(g.sfxVolume, 0, 1, DEFAULTS.general.sfxVolume, false);
   out.general.motionMode = toEnum(g.motionMode, ['eco', 'standard', 'lively'], DEFAULTS.general.motionMode);
+  out.general.language = toEnum(g.language, ['auto', 'zh-CN', 'en-US'], DEFAULTS.general.language);
+  out.general.autoCheckUpdates = toBool(g.autoCheckUpdates, DEFAULTS.general.autoCheckUpdates);
+
+  const ob = isObj(input.onboarding) ? input.onboarding : {};
+  out.onboarding.completed = toBool(ob.completed, opts.freshInstall ? false : DEFAULTS.onboarding.completed);
+  out.onboarding.version = toNum(ob.version, 1, 10, DEFAULTS.onboarding.version, true);
 
   const a = isObj(input.approval) ? input.approval : {};
   out.approval.hookEnabled = toBool(a.hookEnabled, DEFAULTS.approval.hookEnabled);
@@ -200,7 +213,8 @@ class SettingsStore {
     let raw = null;
     try { raw = JSON.parse(fs.readFileSync(this.filePath, 'utf8')); } catch (e) { raw = null; }
     if (!raw) {
-      this.data = sanitize(null);
+      // 全新安装：onboarding 默认未完成，供首次启动引导使用
+      this.data = sanitize(null, { freshInstall: true });
       this.save();
     } else {
       this.data = sanitize(raw);

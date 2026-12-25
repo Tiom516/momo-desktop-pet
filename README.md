@@ -2,14 +2,18 @@
 
 > ✨ 一只住在你桌面上的 3D Q 版 AI Agent 伙伴：实时汇报 Claude Code / Codex / WorkBuddy 的工作进度，把权限审批送到你面前，还能陪你专注、盯着电脑健康，并在任务完成时递上一份结构化总结。
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://github.com/Tiom516/momo-desktop-pet/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/momo-desktop-pet.svg)](https://www.npmjs.com/package/momo-desktop-pet)
 [![Node](https://img.shields.io/badge/node-%3E%3D22.12-brightgreen.svg)](https://nodejs.org)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](#平台支持)
+[![GitHub release](https://img.shields.io/github/v/release/Tiom516/momo-desktop-pet)](https://github.com/Tiom516/momo-desktop-pet/releases)
 [![GitHub stars](https://img.shields.io/github/stars/Tiom516/momo-desktop-pet?style=social)](https://github.com/Tiom516/momo-desktop-pet/stargazers)
 
-**简体中文** | [English summary](#english) | [快速开始](#快速开始) | [支持的 Agent](#支持的-agent) | [文档](#文档)
+**简体中文** | [English README](https://github.com/Tiom516/momo-desktop-pet/blob/main/README.en.md) | [快速开始](#快速开始) | [支持的 Agent](#支持的-agent) | [文档](#文档)
 
-![MOMO 桌宠主界面](docs/images/pet-main.webp)
+![MOMO 桌宠演示](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/demo.gif)
+
+![MOMO 桌宠主界面](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/pet-main.webp)
 
 ## 这是什么
 
@@ -61,7 +65,7 @@
 
 | 角色皮肤画廊 | 星夜皮肤 |
 |---|---|
-| ![角色与皮肤](docs/images/task-characters.webp) | ![星夜皮肤](docs/images/skin-night.webp) |
+| ![角色与皮肤](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/task-characters.webp) | ![星夜皮肤](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/skin-night.webp) |
 
 ### 互动玩法
 
@@ -73,7 +77,7 @@
 - **透明点击穿透**：桌宠透明区域不会挡住桌面操作，只有真正悬停在角色或控件上才会接收鼠标。
 - **托盘常驻**：关闭/隐藏到系统托盘，右键托盘可显示、放回桌面右下角或退出；支持置顶与开机自启（可选，默认关闭）。
 
-![桌宠互动菜单](docs/images/pet-menu.webp)
+![桌宠互动菜单](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/pet-menu.webp)
 
 ### 实时工作状态
 
@@ -117,7 +121,7 @@
 
 | 实时工作台 | AI 助手设置 |
 |---|---|
-| ![实时工作台](docs/images/task-workspace.webp) | ![AI 设置](docs/images/settings-ai.webp) |
+| ![实时工作台](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/task-workspace.webp) | ![AI 设置](https://raw.githubusercontent.com/Tiom516/momo-desktop-pet/main/docs/images/settings-ai.webp) |
 
 ### AI 对话与任务总结
 
@@ -148,7 +152,7 @@
 | **Codex CLI** | 只读 `~/.codex/sessions/**/*.jsonl`（`MOMO_CODEX_DIR` 可覆盖） | 零配置 | 进度、工具、Token/费用、启发式弱提示 |
 | **WorkBuddy** | 探测 `~/WorkBuddy-cd/*/.workbuddy`（`MOMO_WORKBUDDY_ROOT` 可覆盖）+ HTTP 桥接 | 零配置或脚本上报 | 低置信度活动探测；推荐用 `momo-pet report` / `/event` 上报精确进度 |
 | **Antigravity** | 进程探测 + 桥接事件 | `momo-pet agent-report --agent antigravity ...` | 进程联动、事件上报 |
-| **豆包网页端** | 浏览器扩展 [`extensions/doubao-bridge`](extensions/doubao-bridge)（Chrome/Edge MV3） | 手动加载扩展 | 把网页对话状态上报到本地桥 |
+| **豆包网页端** | 浏览器扩展 [`extensions/doubao-bridge`](https://github.com/Tiom516/momo-desktop-pet/tree/main/extensions/doubao-bridge)（Chrome/Edge MV3） | 手动加载扩展 | 把网页对话状态上报到本地桥 |
 | **任意 CLI / 脚本 / Agent** | `momo-pet ensure` + `momo-pet report` / HTTP 桥接（`/task`、`/event`） | 一行命令即可 | 进度、阶段、日志、交付物、多会话事件 |
 
 此外还内置通用进程探测：覆盖常见 Agent 应用 / CLI 进程名，能识别通过 `node / python / bun` 等运行时启动的 CLI Agent，并支持在设置中填写自定义进程名（支持 `*` 通配符）。
@@ -176,7 +180,7 @@
 
 > 帮我安装并配置这个 MOMO 桌宠项目，按 AGENTS.md 来
 
-Agent 会读取仓库根目录的 [AGENTS.md](AGENTS.md)，执行 `npm install` → `npm run doctor` → `npm run setup -- --yes` → 启动并验证，并在最后向你报告每一步结果与修改过的文件。所有改动都记录在用户目录的 `setup-manifest.json`，可一键卸载。
+Agent 会读取仓库根目录的 [AGENTS.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/AGENTS.md)，执行 `npm install` → `npm run doctor` → `npm run setup -- --yes` → 启动并验证，并在最后向你报告每一步结果与修改过的文件。所有改动都记录在用户目录的 `setup-manifest.json`，可一键卸载。
 
 ### 方式二：手动安装
 
@@ -212,7 +216,7 @@ momo-pet start
 
 在 [GitHub Releases](https://github.com/Tiom516/momo-desktop-pet/releases) 下载 Windows / macOS / Linux 安装包。首次启动后在桌宠菜单中打开工作台 → 设置，可一键安装 Claude Hook 与登录自启。
 
-> 详细步骤、FAQ 与卸载说明见 [docs/INSTALL.md](docs/INSTALL.md)。
+> 详细步骤、FAQ 与卸载说明见 [docs/INSTALL.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/INSTALL.md)。
 
 ## 常用命令
 
@@ -243,17 +247,20 @@ momo-pet uninstall [--purge] [--yes]       移除 Hook / 自启 / 启动器
 - 只读本机 Agent 会话文件；仅在用户主动配置 AI 后才会向用户自己填写的模型服务发起请求
 - API Key 使用 Electron `safeStorage` 加密保存在本机，不进入渲染层
 - 本地 HTTP 桥仅监听 `127.0.0.1:47321`，审批等敏感接口需要 Token，并限制跨域来源
-- Hook 修改前自动备份、可一键卸载；详见 [SECURITY.md](SECURITY.md) 与 [docs/PRIVACY.md](docs/PRIVACY.md)
+- Hook 修改前自动备份、可一键卸载；详见 [SECURITY.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/SECURITY.md) 与 [docs/PRIVACY.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/PRIVACY.md)
 
 ## 文档
 
-- [安装与卸载](docs/INSTALL.md)
-- [Agent 接入与桥接协议](docs/AGENTS.md)
-- [架构说明](docs/ARCHITECTURE.md)
-- [隐私说明](docs/PRIVACY.md)
-- [安全策略](SECURITY.md)
-- [贡献指南](CONTRIBUTING.md)
-- [历史版本记录](docs/RELEASE-NOTES.md)
+- [安装与卸载](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/INSTALL.md)
+- [Agent 接入与桥接协议](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/AGENTS.md)
+- [架构说明](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/ARCHITECTURE.md)
+- [常见问题 FAQ](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/FAQ.md)
+- [更新日志 CHANGELOG](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/CHANGELOG.md)
+- [路线图 Roadmap](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/ROADMAP.md)
+- [隐私说明](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/PRIVACY.md)
+- [安全策略](https://github.com/Tiom516/momo-desktop-pet/blob/main/SECURITY.md)
+- [贡献指南](https://github.com/Tiom516/momo-desktop-pet/blob/main/CONTRIBUTING.md)
+- [历史版本记录](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/RELEASE-NOTES.md)
 
 ## 开发与测试
 
@@ -263,6 +270,8 @@ npm run smoke          # Electron 冒烟测试（隔离临时用户目录）
 npm run test:electron  # Electron 真实交互 UI 测试
 npm test               # 全部单测 + Electron UI 测试
 npm run preview        # 浏览器演示模式（无需 Electron）
+npm run demo           # 演示模式：无需真实 Agent，自动播放完整进度 / 审批 / 完成流程
+npm run test:packaged  # 打包产物结构检查 + Windows 冒烟
 ```
 
 ## 目录结构
@@ -286,7 +295,7 @@ AGENTS.md          给 AI Agent 的安装/配置操作指南
 
 ## License
 
-[MIT](LICENSE)。角色立绘与皮肤为项目作者原创，随项目按 MIT 授权（见 [characters/LICENSE.md](characters/LICENSE.md)）；字体等第三方声明见 [docs/THIRD-PARTY.md](docs/THIRD-PARTY.md)。
+[MIT](https://github.com/Tiom516/momo-desktop-pet/blob/main/LICENSE)。角色立绘与皮肤为项目作者原创，随项目按 MIT 授权（见 [characters/LICENSE.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/characters/LICENSE.md)）；字体等第三方声明见 [docs/THIRD-PARTY.md](https://github.com/Tiom516/momo-desktop-pet/blob/main/docs/THIRD-PARTY.md)。
 
 ---
 

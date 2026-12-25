@@ -38,7 +38,8 @@ function request(port, method, urlPath, body) {
 }
 
 async function run(ctx) {
-  const out = path.join(__dirname, '..', 'screenshots');
+  // 打包后 __dirname 位于只读 app.asar 内，截图改写到可写的用户数据目录；开发模式仍写入仓库 screenshots/
+  const out = process.env.MOMO_SMOKE_OUT || (ctx.app.isPackaged ? path.join(ctx.app.getPath('userData'), 'smoke-screenshots') : path.join(__dirname, '..', 'screenshots'));
   fs.mkdirSync(out, { recursive: true });
   let failed = false;
   const results = [];
