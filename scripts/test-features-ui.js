@@ -95,7 +95,7 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
       MOMO_CODEX_DIR: path.join(tmpUser, 'empty-codex'),
       MOMO_WORKBUDDY_ROOT: path.join(tmpUser, 'empty-workbuddy'),
       MOMO_CCSWITCH_DISABLE: '1',
-      MOMO_DISABLE_WATCHER: '1'
+      MOMO_SKIP_ONBOARDING: '1', MOMO_DISABLE_WATCHER: '1'
     })
   });
   let originalSettings = null;
@@ -134,7 +134,7 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
     const settingsOpen = await task.evaluate(() => ({
       visible: !document.querySelector('#settingsModal').hidden,
       tabs: document.querySelectorAll('#settingsNav [data-settings-tab]').length,
-      text: document.querySelector('#settingsBody').textContent.slice(0, 60)
+      text: document.querySelector('#settingsBody').textContent.slice(0, 240)
     }));
     check('settings center opens with tabs', settingsOpen.visible && settingsOpen.tabs === 7 && /开机自启动|启动与窗口/.test(settingsOpen.text), JSON.stringify(settingsOpen));
     const autoRows = await task.evaluate(() => ({

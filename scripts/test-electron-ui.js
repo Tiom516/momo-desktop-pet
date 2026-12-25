@@ -25,7 +25,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     executablePath: require('../electron/paths').electronBinaryPath(ROOT),
     args: ['.'],
     cwd: ROOT,
-    env: Object.assign({}, process.env, { MOMO_USER_DATA: tmpUser, MOMO_BRIDGE_PORT: bridgePort, MOMO_CCSWITCH_DISABLE: '1', MOMO_DISABLE_WATCHER: '1' })
+    env: Object.assign({}, process.env, { MOMO_USER_DATA: tmpUser, MOMO_BRIDGE_PORT: bridgePort, MOMO_CCSWITCH_DISABLE: '1', MOMO_SKIP_ONBOARDING: '1', MOMO_DISABLE_WATCHER: '1' })
   });
   const page = await app.firstWindow();
   page.on('pageerror', (e) => console.log('[pageerror]', e.message));

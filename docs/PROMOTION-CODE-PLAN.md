@@ -1,5 +1,8 @@
 # MOMO 桌宠 · 正式推广代码改造方案设计
 
+> **实施状态（v3.1.0）**：P0 与 P1 已落地。实现细节：`electron-builder` 升级为 `^26.18.0`（兼容 Electron 45）；因 `electron` 同时作为 npm 运行时依赖，新增 `scripts/build-dist.js` 在临时目录修正依赖角色后打包并回拷 `dist/`；`i18n` 覆盖托盘菜单、设置导航、首次引导与关于/更新区块（其余设置页文案按计划分批迁移）；`locales` 以单个 UMD 文件 `src/shared/locales.js` 同时供浏览器与主进程使用。
+
+
 > 关联文档：[开源宣传与发布方案](PROMOTION.md)
 > 目标仓库：<https://github.com/Tiom516/momo-desktop-pet>
 > 原则：**零遥测 / 本地优先 / 可逆不侵入** 不变；所有现有测试（watcher / hub / characters / cli / features / UI / smoke）保持通过；先保证「装得上、看得懂、用得起」，再做生态扩展。

@@ -370,6 +370,29 @@
     },
     onAiConfigUpdate: function (cb) {
       if (electron && window.petAPI.onAiConfigUpdate) window.petAPI.onAiConfigUpdate(cb);
+    },
+
+    /* ---------- 首次引导 / 诊断 / 更新 / 外部链接 ---------- */
+    diagnose: function () {
+      if (electron && window.petAPI.diagnose) return window.petAPI.diagnose();
+      return Promise.resolve(null);
+    },
+    completeOnboarding: function () {
+      if (electron && window.petAPI.completeOnboarding) return window.petAPI.completeOnboarding();
+      return Promise.resolve({ ok: true });
+    },
+    checkUpdates: function () {
+      if (electron && window.petAPI.checkUpdates) return window.petAPI.checkUpdates();
+      return Promise.resolve({ status: 'error', error: 'NOT_ELECTRON' });
+    },
+    getUpdateState: function () {
+      if (electron && window.petAPI.getUpdateState) return window.petAPI.getUpdateState();
+      return Promise.resolve({ status: 'idle' });
+    },
+    openExternal: function (url) {
+      if (electron && window.petAPI.openExternal) return window.petAPI.openExternal(url);
+      try { window.open(url, '_blank', 'noopener'); } catch (e) { /* ignore */ }
+      return Promise.resolve({ ok: true });
     }
   };
 

@@ -111,5 +111,12 @@ contextBridge.exposeInMainWorld('petAPI', {
   onAiChatStart: (cb) => subscribe('ai:chat-start', cb),
   onAiChatDelta: (cb) => subscribe('ai:chat-delta', cb),
   onSummaryUpdate: (cb) => subscribe('summary:update', cb),
-  onAiConfigUpdate: (cb) => subscribe('ai:config-update', cb)
+  onAiConfigUpdate: (cb) => subscribe('ai:config-update', cb),
+
+  // 首次引导 / 环境诊断 / 更新检查 / 外部链接
+  diagnose: () => ipcRenderer.invoke('app:diagnose'),
+  completeOnboarding: () => ipcRenderer.invoke('onboarding:complete'),
+  checkUpdates: () => ipcRenderer.invoke('app:check-updates'),
+  getUpdateState: () => ipcRenderer.invoke('app:get-update-state'),
+  openExternal: (url) => ipcRenderer.invoke('app:open-external', url)
 });

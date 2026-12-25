@@ -1,0 +1,30 @@
+name: ✨ 功能建议
+description: 提出新功能、新角色皮肤或 Agent 适配需求
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 你想解决什么问题？
+      description: 描述使用场景与当前的不便
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 你期望的方案
+      description: 可以是功能描述、交互草图、参考项目等
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 所属方向
+      options:
+        - 桌宠互动 / 角色皮肤
+        - Agent 接入 / 审批
+        - 实时工作台 / AI 总结
+        - 专注计时 / 健康告警
+        - 安装 / 打包 / 跨平台
+        - 文档 / 其他

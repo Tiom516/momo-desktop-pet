@@ -131,7 +131,14 @@
     settingsClose: $('#settingsClose'),
     settingsNav: $('#settingsNav'),
     settingsBody: $('#settingsBody'),
-    settingsHint: $('#settingsHint')
+    settingsHint: $('#settingsHint'),
+    welcomeModal: $('#welcomeModal'),
+    welcomeClose: $('#welcomeClose'),
+    welcomeSteps: $('#welcomeSteps'),
+    welcomeBody: $('#welcomeBody'),
+    welcomeSkip: $('#welcomeSkip'),
+    welcomeBack: $('#welcomeBack'),
+    welcomeNext: $('#welcomeNext')
   };
 
   var currentState = null;
@@ -164,6 +171,11 @@
   var autoStatus = null;
   var settingsRefreshSeq = 0;
   var settingsSaving = 0;
+  var taskUpdateState = { status: 'idle' };
+  var welcomeStep = 1;
+  var welcomeDiagnostics = null;
+  var welcomeDiagnosing = false;
+  var welcomeHookBusy = false;
 
   var API_TEXT = [
     'curl -X POST http://127.0.0.1:47321/task \\',
@@ -178,6 +190,22 @@
     return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
+  }
+
+  function currentI18n() {
+    var lang = (appSettings && appSettings.general && appSettings.general.language) || 'auto';
+    var sys = (typeof navigator !== 'undefined' && navigator.language) || 'zh-CN';
+    if (window.MomoI18n) return window.MomoI18n.create(lang, sys);
+    return { locale: 'zh-CN', t: function (k) { return k; }, applyDom: function () {} };
+  }
+  function T(key, vars) { return currentI18n().t(key, vars); }
+  function applyI18n() {
+    var i = currentI18n();
+    if (i && i.applyDom) i.applyDom(D);
+    D.documentElement.lang = i.locale || 'zh-CN';
+    renderSettingsNav();
+    if (isSettingsOpen()) renderSettingsBody();
+    if (isWelcomeOpen()) renderWelcome();
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function formatClock(ts) {
@@ -1577,7 +1605,9 @@
     var g = s.general, ap = s.approval, ai = s.ai, ag = s.agents || {}, al = s.alerts, fo = s.focus, se = s.security;
     var html = '';
     if (settingsTab === 'general') {
-      html = '<div class="set-group"><h4>启动与窗口</h4>' +
+      html = '<div class="set-group"><h4>' + esc(T('settings.language.title')) + '</h4>' +
+        selRow(T('settings.language.label'), T('settings.language.hint'), 'general.language', g.language || 'auto', [['auto', T('settings.language.auto')], ['zh-CN', '简体中文'], ['en-US', 'English']]) +
+        '</div><div class="set-group"><h4>启动与窗口</h4>' +
         ckRow('开机自启动', '登录 Windows 后自动运行 MOMO', 'general.autoLaunch', g.autoLaunch) +
         ckRow('启动时显示桌宠', '关闭后仅托盘常驻，可从托盘再显示', 'general.showOnStart', g.showOnStart) +
         ckRow('始终置顶', '让桌宠保持在其他窗口之上', 'general.alwaysOnTop', g.alwaysOnTop) +
@@ -1596,7 +1626,7 @@
         '<p class="set-note">标准档使用统一低频时钟驱动常驻微动，关键动作与进度变化仍保持流畅短动画；选择灵动档会略微提高 CPU 占用。</p>' +
         '</div><div class="set-group"><h4>桌宠位置与大小</h4>' +
         '<div class="set-actions"><button class="mini-btn" type="button" data-settings-action="reset-position">把桌宠放回桌面右下角</button></div>' +
-        '<p class="set-note">拖动桌宠右下角手柄可调整大小；位置与缩放会自动记忆。</p></div>';
+        '<p class="set-note">拖动桌宠右下角手柄可调整大小；位置与缩放会自动记忆。</p></div>' + renderAboutSection(g);
     } else if (settingsTab === 'agents') {
       html = renderAgentsTab(s);
     } else if (settingsTab === 'approval') {
@@ -1734,6 +1764,30 @@
     el.settingsBody.innerHTML = html;
   }
 
+  function renderAboutSection(g) {
+    var us = taskUpdateState || { status: 'idle' };
+    var version = (window.__momoMeta && window.__momoMeta.version) || '';
+    var statusCls = 'set-note';
+    var statusHtml = '';
+    if (us.status === 'checking') statusHtml = esc(T('settings.about.checking'));
+    else if (us.status === 'latest') { statusHtml = esc(T('settings.about.upToDate')) + (us.latestVersion ? ' · v' + esc(us.latestVersion) : ''); statusCls = 'set-note set-ok'; }
+    else if (us.status === 'update-available') {
+      statusHtml = '<button class="mini-btn primary" type="button" data-settings-action="open-url" data-url="' + esc(us.url || '') + '">' + esc(T('settings.about.available', { version: us.latestVersion })) + '</button>';
+    } else if (us.status === 'error') { statusHtml = esc(T('settings.about.failed')); statusCls = 'set-note set-bad'; }
+    else statusHtml = esc(T('settings.about.version')) + (version ? ' v' + esc(version) : '');
+    var repo = 'https://github.com/Tiom516/momo-desktop-pet';
+    return '<div class="set-group about-group" id="aboutSection"><h4>' + esc(T('settings.about.title')) + '</h4>' +
+      '<p class="set-note">' + esc(T('settings.about.tagline')) + (version ? ' · v' + esc(version) : '') + '</p>' +
+      ckRow(T('settings.about.autoCheck'), T('settings.about.autoCheckHint'), 'general.autoCheckUpdates', g.autoCheckUpdates) +
+      '<div class="set-actions about-links">' +
+      '<button class="mini-btn" type="button" data-settings-action="check-updates">' + esc(T('settings.about.check')) + '</button>' +
+      '<button class="mini-btn" type="button" data-settings-action="open-url" data-url="' + repo + '">' + esc(T('settings.about.repo')) + '</button>' +
+      '<button class="mini-btn" type="button" data-settings-action="open-url" data-url="' + repo + '/issues">' + esc(T('settings.about.issues')) + '</button>' +
+      '<button class="mini-btn" type="button" data-settings-action="open-url" data-url="' + repo + '/blob/main/docs/CHANGELOG.md">' + esc(T('settings.about.changelog')) + '</button>' +
+      '<button class="mini-btn" type="button" data-settings-action="open-url" data-url="' + repo + '">' + esc(T('settings.about.star')) + '</button>' +
+      '</div><div class="about-status ' + statusCls + '">' + statusHtml + '</div></div>';
+  }
+
   function renderSettingsNav() {
     if (!el.settingsNav) return;
     el.settingsNav.querySelectorAll('[data-settings-tab]').forEach(function (b) {
@@ -1774,6 +1828,103 @@
     if (lastSystemState) renderSystemHealth(lastSystemState);
   }
 
+  function isWelcomeOpen() { return !!(el.welcomeModal && !el.welcomeModal.hidden); }
+
+  function openWelcome() {
+    if (!el.welcomeModal) return;
+    welcomeStep = 1;
+    el.welcomeModal.hidden = false;
+    D.body.classList.add('is-settings-open');
+    if (bridge.listCharacters) {
+      Promise.resolve(bridge.listCharacters()).then(function (list) {
+        characterList = Array.isArray(list) ? list : [];
+        if (isWelcomeOpen()) renderWelcome();
+      }).catch(function () { if (isWelcomeOpen()) renderWelcome(); });
+    }
+    renderWelcome();
+    if (!welcomeDiagnostics && !welcomeDiagnosing) loadWelcomeDiagnostics();
+  }
+
+  function closeWelcome(markDone) {
+    if (!el.welcomeModal || el.welcomeModal.hidden) return;
+    el.welcomeModal.hidden = true;
+    D.body.classList.remove('is-settings-open');
+    if (markDone) {
+      Promise.resolve(bridge.completeOnboarding()).then(function () {
+        if (appSettings) appSettings.onboarding = { completed: true, version: 1 };
+      }).catch(function () {});
+    }
+    if (currentState) { renderAll(currentState); renderApprovalCenter(); }
+  }
+
+  function loadWelcomeDiagnostics() {
+    welcomeDiagnosing = true;
+    if (isWelcomeOpen()) renderWelcome();
+    Promise.resolve(bridge.diagnose()).then(function (res) {
+      welcomeDiagnostics = res || { ok: false, checks: [], agents: [], error: 'EMPTY' };
+      welcomeDiagnosing = false;
+      if (isWelcomeOpen()) renderWelcome();
+    }).catch(function () {
+      welcomeDiagnostics = { ok: false, checks: [], agents: [], error: 'FAILED' };
+      welcomeDiagnosing = false;
+      if (isWelcomeOpen()) renderWelcome();
+    });
+  }
+
+  function renderWelcome() {
+    if (!el.welcomeBody) return;
+    var i = currentI18n();
+    if (i && i.applyDom && el.welcomeModal) i.applyDom(el.welcomeModal);
+    if (el.welcomeSteps) {
+      el.welcomeSteps.querySelectorAll('.welcome-step').forEach(function (n) {
+        var st = Number(n.getAttribute('data-wstep'));
+        n.classList.toggle('is-on', st === welcomeStep);
+        n.classList.toggle('is-done', st < welcomeStep);
+      });
+    }
+    var html = '';
+    if (welcomeStep === 1) {
+      var list = characterList || [];
+      html = '<h3 class="welcome-h">' + esc(T('welcome.chooseTitle')) + '</h3><p class="set-note">' + esc(T('welcome.chooseHint')) + '</p>' +
+        (list.length ? '<div class="welcome-grid">' + list.map(function (c) {
+          return '<button class="welcome-char' + (c.active ? ' is-on' : '') + '" type="button" data-welcome-action="choose-char" data-char-id="' + esc(c.id) + '">' +
+            (c.thumbDataUrl ? '<img src="' + c.thumbDataUrl + '" alt="">' : '') +
+            '<span><strong>' + esc(c.name) + '</strong><small>' + esc(c.description || '') + '</small></span></button>';
+        }).join('') + '</div>' : '<p class="set-note">' + esc(T('common.loading')) + '</p>');
+    } else if (welcomeStep === 2) {
+      if (welcomeDiagnosing || !welcomeDiagnostics) {
+        html = '<p class="set-note">' + esc(T('common.loading')) + '</p>';
+      } else if (welcomeDiagnostics.error) {
+        html = '<p class="set-note set-bad">' + esc(T('welcome.diagFailed')) + '</p>';
+      } else {
+        var rows = (welcomeDiagnostics.checks || []).filter(function (c) { return String(c.name || c.id || '').indexOf('agent:') !== 0; }).map(function (c) {
+          return '<div class="welcome-diag-row is-' + esc(c.status) + '"><i class="dot"></i><b>' + esc(c.name || c.id) + '</b><span>' + esc(c.detail || '') + '</span></div>';
+        }).join('');
+        var agents = (welcomeDiagnostics.agents || []).map(function (a) { return (a.label || a.id) + (a.detected ? ' ✓' : ' —'); }).join(' · ');
+        var hookInstalled = !!(welcomeDiagnostics.hooks && welcomeDiagnostics.hooks.installed);
+        var startupOn = !!(appSettings && appSettings.general && appSettings.general.agentWatcher !== false);
+        html = '<h3 class="welcome-h">' + esc(T('welcome.diagTitle')) + '</h3><p class="set-note">' + esc(T('welcome.diagHint')) + '</p>' +
+          '<div class="welcome-diag">' + rows + '</div>' +
+          '<p class="set-note">Agents: ' + esc(agents || '—') + '</p>' +
+          '<div class="welcome-opts">' +
+          '<div class="welcome-opt"><span>Claude Hook: ' + esc(hookInstalled ? T('welcome.hookInstalled') : T('welcome.hookMissing')) + '</span>' +
+          (hookInstalled ? '<span class="set-ok">✓</span>' : '<button class="mini-btn primary" type="button" data-welcome-action="install-hook"' + (welcomeHookBusy ? ' disabled' : '') + '>' + esc(T('welcome.installHook')) + '</button>') + '</div>' +
+          '<label class="welcome-opt"><span><b>' + esc(T('welcome.startupTitle')) + '</b><small class="set-note" style="display:block">' + esc(T('welcome.startupHint')) + '</small></span><input type="checkbox" data-welcome-action="toggle-startup"' + (startupOn ? ' checked' : '') + '></label>' +
+          '</div><div class="set-actions"><button class="mini-btn" type="button" data-welcome-action="recheck">' + esc(T('welcome.recheck')) + '</button></div>';
+      }
+    } else {
+      html = '<h3 class="welcome-h">' + esc(T('welcome.readyTitle')) + '</h3><div class="welcome-tips">' +
+        '<div class="welcome-tip">🖱️<span>' + esc(T('welcome.tipTray')) + '</span></div>' +
+        '<div class="welcome-tip">💊<span>' + esc(T('welcome.tipPill')) + '</span></div>' +
+        '<div class="welcome-tip">🤖<span>' + esc(T('welcome.tipAgents')) + '</span></div></div>' +
+        '<div class="set-actions"><button class="mini-btn primary" type="button" data-welcome-action="open-repo">' + esc(T('settings.about.star')) + '</button></div>';
+    }
+    el.welcomeBody.innerHTML = html;
+    if (el.welcomeBack) el.welcomeBack.hidden = welcomeStep <= 1;
+    if (el.welcomeNext) el.welcomeNext.textContent = welcomeStep >= 3 ? T('welcome.finish') : T('common.next');
+    if (el.welcomeSkip) el.welcomeSkip.textContent = T('welcome.skip');
+  }
+
   function updateSettingFromControl(t) {
     var path = t.getAttribute('data-setting');
     if (!path) return;
@@ -1794,7 +1945,9 @@
       if (res && res.ok) {
         appSettings = res.settings;
         settingsHint('已保存', 'set-ok');
-        if (path.indexOf('ai.') === 0) {
+        if (path === 'general.language') {
+          applyI18n();
+        } else if (path.indexOf('ai.') === 0) {
           refreshSettingsData().then(function () {
             if (isSettingsOpen()) renderSettingsBody();
           });
@@ -1818,6 +1971,23 @@
     if (!action) return;
     if (action === 'reset-position') {
       Promise.resolve(bridge.resetPetPosition()).then(function (res) { toast(res ? '已把 MOMO 放回桌面右下角' : '仅 Electron 桌面版可用'); }).catch(function () {});
+      return;
+    }
+    if (action === 'check-updates') {
+      taskUpdateState = { status: 'checking' };
+      if (isSettingsOpen()) renderSettingsBody();
+      Promise.resolve(bridge.checkUpdates()).then(function (res) {
+        taskUpdateState = (res && res.status) ? res : { status: 'error' };
+        if (isSettingsOpen()) renderSettingsBody();
+      }).catch(function () {
+        taskUpdateState = { status: 'error' };
+        if (isSettingsOpen()) renderSettingsBody();
+      });
+      return;
+    }
+    if (action === 'open-url') {
+      var url = btn.getAttribute('data-url') || '';
+      if (url) Promise.resolve(bridge.openExternal(url)).catch(function () {});
       return;
     }
     if (action === 'hook-install' || action === 'hook-uninstall') {
@@ -2048,6 +2218,71 @@
         var b = e.target.closest('[data-settings-action]');
         if (!b) return;
         handleSettingsAction(b);
+      });
+    }
+
+    // 首次启动引导
+    if (el.welcomeModal) {
+      el.welcomeModal.addEventListener('pointerdown', function (e) { if (e.target === el.welcomeModal) closeWelcome(true); });
+      if (el.welcomeClose) el.welcomeClose.addEventListener('click', function () { closeWelcome(true); });
+      if (el.welcomeSkip) el.welcomeSkip.addEventListener('click', function () { closeWelcome(true); });
+      if (el.welcomeBack) el.welcomeBack.addEventListener('click', function () { if (welcomeStep > 1) { welcomeStep--; renderWelcome(); } });
+      if (el.welcomeNext) el.welcomeNext.addEventListener('click', function () {
+        if (welcomeStep < 3) {
+          welcomeStep++;
+          renderWelcome();
+          if (welcomeStep === 2 && !welcomeDiagnostics && !welcomeDiagnosing) loadWelcomeDiagnostics();
+          return;
+        }
+        closeWelcome(true);
+      });
+    }
+    if (el.welcomeBody) {
+      el.welcomeBody.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-welcome-action]');
+        if (!b) return;
+        var act = b.getAttribute('data-welcome-action');
+        if (act === 'choose-char') {
+          var cid = b.getAttribute('data-char-id');
+          var c = (characterList || []).filter(function (x) { return x.id === cid; })[0];
+          if (!c) return;
+          var skinId = (c.active && c.skinId) || (c.skins && c.skins[0] && c.skins[0].id) || 'default';
+          Promise.resolve(bridge.applyCharacter(cid, skinId)).then(function (res) {
+            if (res && res.ok && res.payload) applyCharacterVisual(res.payload);
+            return bridge.listCharacters ? bridge.listCharacters() : characterList;
+          }).then(function (list) {
+            if (Array.isArray(list)) characterList = list;
+            if (isWelcomeOpen()) renderWelcome();
+          }).catch(function () {});
+        } else if (act === 'install-hook') {
+          welcomeHookBusy = true;
+          renderWelcome();
+          Promise.resolve(bridge.installApprovalHook()).then(function () {
+            welcomeHookBusy = false;
+            return bridge.diagnose();
+          }).then(function (res) {
+            if (res) welcomeDiagnostics = res;
+            if (isWelcomeOpen()) renderWelcome();
+          }).catch(function () { welcomeHookBusy = false; if (isWelcomeOpen()) renderWelcome(); });
+        } else if (act === 'recheck') {
+          welcomeDiagnostics = null;
+          loadWelcomeDiagnostics();
+        } else if (act === 'open-repo') {
+          Promise.resolve(bridge.openExternal('https://github.com/Tiom516/momo-desktop-pet')).catch(function () {});
+        }
+      });
+      el.welcomeBody.addEventListener('change', function (e) {
+        var t = e.target.closest('[data-welcome-action="toggle-startup"]');
+        if (!t) return;
+        var checked = !!t.checked;
+        Promise.resolve(bridge.updateSettings({ general: { agentWatcher: checked, autoShowOnAgent: checked } })).then(function (res) {
+          if (res && res.ok) appSettings = res.settings;
+          welcomeDiagnostics = null;
+          return bridge.diagnose();
+        }).then(function (res) {
+          if (res) welcomeDiagnostics = res;
+          if (isWelcomeOpen()) renderWelcome();
+        }).catch(function () {});
       });
     }
 
@@ -2338,6 +2573,7 @@
     // 键盘
     window.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
+        if (isWelcomeOpen()) { closeWelcome(true); return; }
         if (el.settingsModal && !el.settingsModal.hidden) { closeSettings(); return; }
         if (!el.composerLayer.hidden) closeComposer();
       }
@@ -2390,6 +2626,22 @@
       setTimeout(openCharacterModal, 420);
     } else if (params.get('panel') === 'settings') {
       setTimeout(function () { openSettings('general'); }, 420);
+    } else if (params.get('panel') === 'welcome') {
+      setTimeout(openWelcome, 420);
+    }
+    if (isElectron && window.petAPI && window.petAPI.getMeta) {
+      Promise.resolve(window.petAPI.getMeta()).then(function (m) {
+        window.__momoMeta = m || {};
+        if (isSettingsOpen() && settingsTab === 'general') renderSettingsBody();
+      }).catch(function () {});
+    }
+    if (isElectron && bridge.getUpdateState) {
+      Promise.resolve(bridge.getUpdateState()).then(function (us) {
+        if (us && us.status) {
+          taskUpdateState = us;
+          if (isSettingsOpen() && settingsTab === 'general') renderSettingsBody();
+        }
+      }).catch(function () {});
     }
 
     // v2.2 审批 / 专注 / 告警 / AI / 设置
@@ -2397,7 +2649,10 @@
       if (bridge.onSettingsUpdate) {
         bridge.onSettingsUpdate(function (next) {
           if (!next) return;
+          var prevLang = appSettings && appSettings.general && appSettings.general.language;
           appSettings = next;
+          var nextLang = next.general && next.general.language;
+          if (nextLang && nextLang !== prevLang) applyI18n();
           if (!isSettingsOpen()) renderSummary();
         });
       }
@@ -2459,6 +2714,7 @@
           }
         }).catch(function () {}) : Promise.resolve()
       ]).then(function () {
+        applyI18n();
         renderSummary();
         if (params.get('panel') === 'settings') refreshSettingsData().then(function () { if (el.settingsModal && !el.settingsModal.hidden) renderSettingsBody(); });
       });
@@ -2490,6 +2746,8 @@
         openCharacterModal();
       } else if (cmd.type === 'open-panel' && cmd.panel === 'settings') {
         openSettings('general');
+      } else if (cmd.type === 'open-panel' && cmd.panel === 'welcome') {
+        openWelcome();
       } else if (cmd.type === 'external-notice') {
         var now = Date.now();
         if (now - lastNoticeAt > 5000) {
