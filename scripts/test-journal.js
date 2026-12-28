@@ -332,7 +332,7 @@ async function integrationTests() {
   const ca = o.byAgent.filter((a) => a.agent === 'claude')[0];
   const cx = o.byAgent.filter((a) => a.agent === 'codex')[0];
   check('byAgent: claude 3 prompts / 15440 tokens; codex 1 prompt / 580 tokens', ca && ca.prompts === 3 && ca.tokens === 15440 && cx && cx.prompts === 1 && cx.tokens === 580, o.byAgent);
-  check('byProject: MOMO桌宠 & blog', o.byProject.length === 2 && o.byProject[0].name === 'MOMO桌宠' && o.byProject[0].prompts === 3 && o.byProject[1].name === 'blog', o.byProject);
+  check('byProject: momo-desktop-pet & blog', o.byProject.length === 2 && o.byProject[0].name === 'momo-desktop-pet' && o.byProject[0].prompts === 3 && o.byProject[1].name === 'blog', o.byProject);
   const sonnet = o.byModel.filter((m) => m.model === 'claude-sonnet-5')[0];
   const gpt = o.byModel.filter((m) => m.model === 'gpt-5-codex')[0];
   check('byModel: sonnet priced 0.1625; gpt unpriced', sonnet && sonnet.priced === true && sonnet.cost === 0.1625 && sonnet.tokens.total === 15440 && gpt && gpt.priced === false && gpt.cost === null && gpt.tokens.total === 580, o.byModel);
@@ -358,7 +358,7 @@ async function integrationTests() {
   const sleepCmd = o.deliverables.commands.filter((c) => /sleep 999/.test(c.cmd))[0];
   const testCmd = o.deliverables.commands.filter((c) => /npm run test:unit/.test(c.cmd))[0];
   check('deliverables.commands: error & aborted states with durations', testCmd && testCmd.status === 'error' && testCmd.ms === 13000 && sleepCmd && sleepCmd.status === 'aborted' && sleepCmd.ms === 8000, o.deliverables.commands);
-  check('facets: agents & projects in range', o.facets.agents.length === 2 && o.facets.projects.length === 2 && o.facets.projects[0].name === 'MOMO桌宠', o.facets);
+  check('facets: agents & projects in range', o.facets.agents.length === 2 && o.facets.projects.length === 2 && o.facets.projects[0].name === 'momo-desktop-pet', o.facets);
   check('facets: allAgents spans all time (Claude + Codex)', o.facets.allAgents && o.facets.allAgents.length === 2 && o.facets.allAgents.map((a) => a.id).sort().join(',') === 'claude,codex', o.facets.allAgents);
   check('hourly: 24 buckets for single-day range; empty for multi-day', o.hourly.length === 24 && o.hourly.reduce((s2, h) => s2 + h.prompts, 0) === 4 && o.hourly.reduce((s2, h) => s2 + h.tokens, 0) === 16020 && o.hourly.reduce((s2, h) => s2 + h.activeMs, 0) === 130000 && svc.getOverview({ range: 'all' }).hourly.length === 0, { len: o.hourly.length, sum: o.hourly.reduce((s2, h) => s2 + h.prompts, 0) });
   check('daily.byAgent: per-agent breakdown objects', o.daily[0].byAgent.claude && o.daily[0].byAgent.claude.tokens === 15440 && o.daily[0].byAgent.claude.prompts === 3 && o.daily[0].byAgent.claude.activeMs === 115000 && o.daily[0].byAgent.codex && o.daily[0].byAgent.codex.tokens === 580 && o.daily[0].byAgent.codex.prompts === 1, o.daily[0].byAgent);
@@ -382,7 +382,7 @@ async function integrationTests() {
   check('detail t2: pending step & command marked aborted', t2.steps[1].status === 'aborted' && t2.actions.commands[0].status === 'aborted', { step: t2.steps[1].status, cmd: t2.actions.commands[0].status });
   check('detail t3: done, Write step, 20s active', t3.endReason === 'done' && t3.steps.length === 1 && t3.steps[0].kind === 'write' && t3.activeMs === 20000 && t3.apiMs === 16000 && t3.toolMs === 4000, { e: t3.endReason, a: t3.activeMs, api: t3.apiMs, tool: t3.toolMs });
   check('detail: reported cost-state preserved separately', s.reportedCost && s.reportedCost.usd === 0.123 && s.reportedCost.toolDurationMs === 38000, s.reportedCost);
-  check('detail: session cost & project info', s.cost.estimated === 0.1625 && s.project.name === 'MOMO桌宠' && s.project.cwd === 'F:/momo-desktop-pet' && s.agentLabel === 'Claude' && s.gitBranch === 'main', { cost: s.cost, proj: s.project });
+  check('detail: session cost & project info', s.cost.estimated === 0.1625 && s.project.name === 'momo-desktop-pet' && s.project.cwd === 'F:/momo-desktop-pet' && s.agentLabel === 'Claude' && s.gitBranch === 'main', { cost: s.cost, proj: s.project });
   check('detail: unknown key returns NOT_FOUND', svc.getSession({ key: 'claude:nope' }).error === 'NOT_FOUND');
 
   /* ---- 会话列表 ---- */
