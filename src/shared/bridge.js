@@ -129,6 +129,15 @@
       if (action === 'close') this.closeTask();
     },
 
+    getWindowState: function () {
+      if (electron && window.petAPI.getWindowState) return window.petAPI.getWindowState();
+      return Promise.resolve({ maximized: false });
+    },
+
+    onWindowState: function (cb) {
+      if (electron && window.petAPI.onWindowState) window.petAPI.onWindowState(cb);
+    },
+
     onWindowControl: function (cb) {
       if (electron) {
         window.petAPI.onWindowControl(cb);

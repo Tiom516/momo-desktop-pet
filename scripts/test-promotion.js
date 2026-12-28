@@ -46,8 +46,28 @@ function mockFetch(status, payload) {
   });
   check('latest when versions are equal', same.status === 'latest' && same.latestVersion === '3.1.0', JSON.stringify(same));
 
-  const httpErr = await updateCheck.checkForUpdates({ currentVersion: '3.0.0', fetchImpl: mockFetch(404, {}) });
-  check('HTTP error returns error status', httpErr.status === 'error' && httpErr.error === 'HTTP_404', JSON.stringify(httpErr));
+  const httpErr = await updateCheck.checkForUpdates({ currentVersion: '3.0.0', fetchImpl: mockFetch(500, {}) });
+  check('HTTP error returns error status', httpErr.status === 'error' && httpErr.error === 'HTTP_500', JSON.stringify(httpErr));
+
+  // 仓库尚未发布 Release：/releases/latest 404 → 退回 /tags
+  const noRelease = await updateCheck.checkForUpdates({
+    currentVersion: '3.0.0',
+    fetchImpl: async (url) => {
+      if (/\/releases\/latest/.test(url)) return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }) };
+      if (/\/tags/.test(url)) return { ok: true, status: 200, json: async () => [] };
+      return { ok: false, status: 404, json: async () => ({}) };
+    }
+  });
+  check('no Release + no tags returns no-release', noRelease.status === 'no-release' && noRelease.currentVersion === '3.0.0', JSON.stringify(noRelease));
+
+  const tagsNewer = await updateCheck.checkForUpdates({
+    currentVersion: '3.0.0',
+    fetchImpl: async (url) => {
+      if (/\/releases\/latest/.test(url)) return { ok: false, status: 404, json: async () => ({ message: 'Not Found' }) };
+      return { ok: true, status: 200, json: async () => [{ name: 'v3.1.0' }, { name: 'v3.0.0' }] };
+    }
+  });
+  check('no Release falls back to highest tag', tagsNewer.status === 'update-available' && tagsNewer.latestVersion === '3.1.0' && /releases\/tag\/v3\.1\.0/.test(tagsNewer.url) && tagsNewer.via === 'tags', JSON.stringify(tagsNewer));
 
   const netErr = await updateCheck.checkForUpdates({ currentVersion: '3.0.0', fetchImpl: async () => { throw new Error('boom'); } });
   check('network exception returns error status', netErr.status === 'error' && netErr.error === 'NETWORK', JSON.stringify(netErr));

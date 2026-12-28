@@ -118,6 +118,24 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   check('compact task pill stays readable and above pet at 20%', minInfo.compact && minInfo.pillW >= 110 && minInfo.pillH >= 20 && minInfo.pillBottom <= minInfo.petTop + 6,
     minInfo.pillW + 'x' + minInfo.pillH + ' pillBottom=' + minInfo.pillBottom + ' petTop=' + minInfo.petTop);
   await page.screenshot({ path: path.join(OUT, 'ui-electron-min-scale.png') });
+  // 20% 缩放下右键菜单也必须完整显示（不被窗口底部裁切）
+  const hitMin = await page.locator('#petHit').boundingBox();
+  if (hitMin) await page.mouse.click(hitMin.x + hitMin.width / 2, hitMin.y + hitMin.height / 2, { button: 'right' });
+  await page.waitForTimeout(350);
+  const menuMin = await page.evaluate(() => {
+    const m = document.querySelector('#ctxMenu');
+    if (!m || m.hidden) return null;
+    const r = m.getBoundingClientRect();
+    const chips = Array.from(m.querySelectorAll('.ctx-chip')).map((b) => b.getBoundingClientRect());
+    return {
+      x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height),
+      right: Math.round(r.right), bottom: Math.round(r.bottom), vw: window.innerWidth, vh: window.innerHeight,
+      footerVisible: chips.length === 4 && chips.every((c) => c.width > 20 && c.height <= 34 && c.bottom <= window.innerHeight && c.bottom <= r.bottom + 1)
+    };
+  });
+  check('context menu fully visible at 20% scale (not clipped by window)', !!menuMin && menuMin.x >= 0 && menuMin.y >= 0 && menuMin.right <= menuMin.vw && menuMin.bottom <= menuMin.vh && menuMin.footerVisible, JSON.stringify(menuMin));
+  await page.evaluate(() => window.__momoDemo.closeAll());
+  await page.waitForTimeout(150);
   await page.evaluate(() => window.__momoDemo.setScale(1));
   await page.waitForTimeout(280);
 

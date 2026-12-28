@@ -22,6 +22,7 @@
     plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
     minus: '<path d="M5 12h14"/>',
     square: '<rect width="13" height="13" x="5.5" y="5.5" rx="2.5"/>',
+    restore: '<rect x="8" y="8" width="11" height="11" rx="2.2"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/>',
     pause: '<rect x="6" y="4" width="4" height="16" rx="1.4" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.4" fill="currentColor" stroke="none"/>',
     play: '<path d="M7 4.6a1 1 0 0 1 1.52-.85l11 7.4a1 1 0 0 1 0 1.7l-11 7.4A1 1 0 0 1 7 19.4Z" fill="currentColor" stroke="none"/>',
     check: '<path d="M20 6 9 17l-5-5"/>',

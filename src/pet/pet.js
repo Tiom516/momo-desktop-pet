@@ -1685,25 +1685,55 @@
     if (focusState) renderFocus(focusState, true);
     updateMenu();
     el.ctxMenu.hidden = false;
+    el.ctxMenu.style.scale = '';
 
-    var mw = el.ctxMenu.offsetWidth || 288;
-    var mh = el.ctxMenu.offsetHeight || 348;
-    var mx, my, ox, oy;
+    // 菜单在小比例桌宠下会按 --pet-ui-inv 反向放大；定位必须按「放大后的真实包围盒」计算，
+    // 并夹紧在实际可见容器（Electron 为整个窗口，浏览器演示为 petShell）内，避免底部被裁切。
+    var W = el.ctxMenu.offsetWidth || 288;
+    var H = el.ctxMenu.offsetHeight || 348;
+    var wr = el.petWorld.getBoundingClientRect();
+    var s = (wr.width / 440) || (petScale || 1);
+    if (!isFinite(s) || s <= 0) s = 1;
+    var shell = el.petShell ? el.petShell.getBoundingClientRect() : null;
+    var bounds = (shell && shell.width > 0 && shell.height > 0)
+      ? shell
+      : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+    // 菜单作为大浮层，尽量保持 100% 设计尺寸（小比例桌宠时按 1/s 反向放大，最大 5 倍），
+    // 若容器实在放不下再按 fit 等比缩小
+    var inv = Math.max(1, Math.min(5, 1 / s));
+    var margin = 8;
+    var fit = Math.min(1, (bounds.width - margin * 2) / Math.max(1, W * inv * s), (bounds.height - margin * 2) / Math.max(1, H * inv * s));
+    if (fit < 0.999) inv = Math.max(0.25, inv * fit);
+    el.ctxMenu.style.scale = inv.toFixed(3);
+    var vw = W * inv * s;
+    var vh = H * inv * s;
+    var minX = bounds.left + margin;
+    var maxX = Math.max(minX, bounds.left + bounds.width - vw - margin);
+    var minY = bounds.top + margin;
+    var maxY = Math.max(minY, bounds.top + bounds.height - vh - margin);
+    var vx, vy, oxFrac, oyFrac;
     if (typeof x === 'number' && typeof y === 'number') {
-      mx = clamp(x - 78, 8, 440 - mw - 8);
-      my = clamp(y - mh + 28, 8, 680 - mh - 8);
-      ox = clamp(((x - mx) / mw) * 100, 12, 88);
-      oy = clamp(((y - my) / mh) * 100, 12, 94);
+      var cx = wr.left + x * s;
+      var cy = wr.top + y * s;
+      vx = clamp(cx - vw * 0.27, minX, maxX);
+      vy = clamp(cy - vh + Math.min(28, vh * 0.5), minY, maxY);
+      oxFrac = clamp((cx - vx) / Math.max(1, vw), 0.08, 0.92);
+      oyFrac = clamp((cy - vy) / Math.max(1, vh), 0.08, 0.92);
     } else {
-      mx = Math.round((440 - mw) / 2 + 44);
-      my = 84;
-      ox = 56;
-      oy = 94;
+      vx = clamp(bounds.left + (bounds.width - vw) / 2, minX, maxX);
+      vy = clamp(bounds.top + margin + 20, minY, maxY);
+      oxFrac = 0.56;
+      oyFrac = 0.94;
     }
-    el.ctxMenu.style.left = Math.round(mx) + 'px';
-    el.ctxMenu.style.top = Math.round(my) + 'px';
-    el.ctxMenu.style.setProperty('--origin-x', ox.toFixed(1) + '%');
-    el.ctxMenu.style.setProperty('--origin-y', oy.toFixed(1) + '%');
+    // 视口/容器坐标 → 440×680 世界坐标（补偿菜单自身 scale 围绕 transform-origin 的偏移）
+    var wx = (vx - wr.left) / s;
+    var wy = (vy - wr.top) / s;
+    var left = wx + (inv - 1) * oxFrac * W;
+    var top = wy + (inv - 1) * oyFrac * H;
+    el.ctxMenu.style.left = Math.round(left) + 'px';
+    el.ctxMenu.style.top = Math.round(top) + 'px';
+    el.ctxMenu.style.setProperty('--origin-x', (oxFrac * 100).toFixed(1) + '%');
+    el.ctxMenu.style.setProperty('--origin-y', (oyFrac * 100).toFixed(1) + '%');
     el.ctxMenu.style.animation = 'none';
     void el.ctxMenu.offsetWidth;
     el.ctxMenu.style.animation = '';

@@ -465,6 +465,31 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
     check('auto-show brings hidden pet back when triggered by Agent', hiddenBefore === true && testShow && testShow.shown === true && visibleAfter === true && /test/.test(autoStatus1.lastAutoTriggerReason || ''),
       JSON.stringify({ hiddenBefore, shown: testShow && testShow.shown, visibleAfter, reason: autoStatus1.lastAutoTriggerReason }));
 
+    // 7. 自定义标题栏窗口控制（Electron）
+    const tbWin = await task.evaluate(() => {
+      const box = document.querySelector('#tbWin');
+      const maxBtn = document.querySelector('#winMax');
+      const dlg = box ? getComputedStyle(box).display : 'missing';
+      const r = maxBtn ? maxBtn.getBoundingClientRect() : null;
+      return { display: dlg, buttons: document.querySelectorAll('#tbWin .tb-win-btn').length, maxRight: r ? Math.round(r.right) : 0, width: window.innerWidth };
+    });
+    await task.locator('#winMax').click();
+    await task.waitForTimeout(500);
+    const maxState = await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'MOMO 任务台');
+      return w ? { max: w.isMaximized() } : null;
+    });
+    const maxIcon = await task.evaluate(() => document.querySelector('#winMaxIcon').getAttribute('data-icon'));
+    await task.locator('#winMax').click();
+    await task.waitForTimeout(500);
+    const restoreState = await app.evaluate(({ BrowserWindow }) => {
+      const w = BrowserWindow.getAllWindows().find((x) => x.getTitle() === 'MOMO 任务台');
+      return w ? { max: w.isMaximized() } : null;
+    });
+    check('custom titlebar window controls visible and maximize/restore toggles icon',
+      tbWin.display === 'flex' && tbWin.buttons === 3 && tbWin.maxRight <= tbWin.width && maxState && maxState.max === true && maxIcon === 'restore' && restoreState && restoreState.max === false,
+      JSON.stringify({ tbWin, maxState, maxIcon, restoreState }));
+
     const failed = results.filter((r) => !r.ok);
     console.log('\n--- RESULT ---');
     console.log(results.length + ' checks, ' + failed.length + ' failed');

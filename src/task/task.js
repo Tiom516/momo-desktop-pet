@@ -64,6 +64,10 @@
     syncPill: $('#syncPill'),
     btnBackDesktop: $('#btnBackDesktop'),
     backLabel: $('#backLabel'),
+    winMin: $('#winMin'),
+    winMax: $('#winMax'),
+    winMaxIcon: $('#winMaxIcon'),
+    winClose: $('#winClose'),
     btnHelp: $('#btnHelp'),
     railTabs: $('#railTabs'),
     railPcDot: $('#railPcDot'),
@@ -1863,8 +1867,17 @@
     else if (us.status === 'latest') { statusHtml = esc(T('settings.about.upToDate')) + (us.latestVersion ? ' · v' + esc(us.latestVersion) : ''); statusCls = 'set-note set-ok'; }
     else if (us.status === 'update-available') {
       statusHtml = '<button class="mini-btn primary" type="button" data-settings-action="open-url" data-url="' + esc(us.url || '') + '">' + esc(T('settings.about.available', { version: us.latestVersion })) + '</button>';
-    } else if (us.status === 'error') { statusHtml = esc(T('settings.about.failed')); statusCls = 'set-note set-bad'; }
-    else statusHtml = esc(T('settings.about.version')) + (version ? ' v' + esc(version) : '');
+    } else if (us.status === 'no-release') { statusHtml = esc(T('settings.about.noRelease')); statusCls = 'set-note'; }
+    else if (us.status === 'error') {
+      var errCode = String(us.error || '');
+      var errKey = 'settings.about.failed';
+      if (errCode === 'TIMEOUT') errKey = 'settings.about.failedTimeout';
+      else if (errCode === 'NETWORK' || errCode === 'NO_FETCH') errKey = 'settings.about.failedNetwork';
+      else if (/^HTTP_/.test(errCode)) errKey = 'settings.about.failedHttp';
+      else if (errCode === 'INVALID_RESPONSE') errKey = 'settings.about.failedInvalid';
+      statusHtml = esc(T(errKey, { code: errCode.replace(/^HTTP_/, '') }));
+      statusCls = 'set-note set-bad';
+    } else statusHtml = esc(T('settings.about.version')) + (version ? ' v' + esc(version) : '');
     var repo = 'https://github.com/Tiom516/momo-desktop-pet';
     return '<div class="set-group about-group" id="aboutSection"><h4>' + esc(T('settings.about.title')) + '</h4>' +
       '<p class="set-note">' + esc(T('settings.about.tagline')) + (version ? ' · v' + esc(version) : '') + '</p>' +
@@ -2345,6 +2358,14 @@
     }
   }
 
+  function updateWindowMaximized(maximized) {
+    if (!el.winMax) return;
+    var label = maximized ? '还原' : '最大化';
+    el.winMax.title = label;
+    el.winMax.setAttribute('aria-label', label);
+    if (el.winMaxIcon) setIcon(el.winMaxIcon, maximized ? 'restore' : 'square');
+  }
+
   function setView(view, opts) {
     opts = opts || {};
     var next = view === 'journal' ? 'journal' : 'task';
@@ -2380,6 +2401,17 @@
         if (!b) return;
         setView(b.getAttribute('data-view'));
       });
+    }
+    // 自定义窗口控制（最小化 / 最大化 / 关闭，仅 Electron 显示）
+    if (isElectron) {
+      if (el.winMin) el.winMin.addEventListener('click', function () { bridge.windowControl('minimize'); });
+      if (el.winMax) el.winMax.addEventListener('click', function () { bridge.windowControl('maximize'); });
+      if (el.winClose) el.winClose.addEventListener('click', function () { bridge.windowControl('close'); });
+      if (el.winMax) {
+        var syncWinState = function (st) { if (st) updateWindowMaximized(!!st.maximized); };
+        if (bridge.getWindowState) Promise.resolve(bridge.getWindowState()).then(syncWinState).catch(function () {});
+        if (bridge.onWindowState) bridge.onWindowState(syncWinState);
+      }
     }
     // 右栏标签（桌宠 / 电脑 / 接入）
     if (el.railTabs) {

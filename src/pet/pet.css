@@ -2180,3 +2180,8 @@ html.electron .pet-resize {
 }
 html.electron.is-doc-hidden * { animation-play-state: paused !important; }
 html.electron.is-doc-hidden .floor-ring-svg { transition: none !important; }
+
+/* 右键菜单底部按钮：避免窄宽度下标签换行 */
+.ctx-chip { white-space: nowrap; gap: 4px; padding: 0 6px; }
+.ctx-chip .ic { width: 13px; height: 13px; }
+.ctx-chip.ctx-exit { padding: 0; }

@@ -739,7 +739,17 @@ function onTrayCheckUpdates() {
     }
     try {
       if (tray && !tray.isDestroyed() && tray.displayBalloon) {
-        tray.displayBalloon({ title: APP_NAME, content: res.status === 'latest' ? mt('settings.about.upToDate') : mt('settings.about.failed') });
+        let key = 'settings.about.failed';
+        if (res.status === 'latest') key = 'settings.about.upToDate';
+        else if (res.status === 'no-release') key = 'settings.about.noRelease';
+        else if (res.status === 'error') {
+          const code = String(res.error || '');
+          if (code === 'TIMEOUT') key = 'settings.about.failedTimeout';
+          else if (code === 'NETWORK' || code === 'NO_FETCH') key = 'settings.about.failedNetwork';
+          else if (/^HTTP_/.test(code)) key = 'settings.about.failedHttp';
+          else if (code === 'INVALID_RESPONSE') key = 'settings.about.failedInvalid';
+        }
+        tray.displayBalloon({ title: APP_NAME, content: mt(key, { code: String((res && res.error) || '').replace(/^HTTP_/, '') }) });
       }
     } catch (e) { /* ignore */ }
   });
@@ -1403,11 +1413,6 @@ function createTaskWindow(opts) {
     backgroundColor: '#f4f1e9',
     autoHideMenuBar: true,
     titleBarStyle: 'hidden',
-    titleBarOverlay: {
-      color: '#f4f1e9',
-      symbolColor: '#1c2545',
-      height: 46
-    },
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
@@ -1418,6 +1423,12 @@ function createTaskWindow(opts) {
 
   taskWin.setMenuBarVisibility(false);
   taskWin.center();
+  const pushWinState = () => {
+    if (!taskWin || taskWin.isDestroyed()) return;
+    try { taskWin.webContents.send('window:state', { maximized: taskWin.isMaximized() }); } catch (e) { /* ignore */ }
+  };
+  taskWin.on('maximize', pushWinState);
+  taskWin.on('unmaximize', pushWinState);
   hardenWebContents(taskWin.webContents);
 
   taskWin.loadFile(path.join(__dirname, '..', 'src', 'task', 'index.html'), {
@@ -1949,6 +1960,10 @@ function registerIpc() {
       if (win.isMaximized()) win.unmaximize();
       else win.maximize();
     } else if (action === 'close') win.close();
+  });
+  ipcMain.handle('window:get-state', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    return { maximized: !!(win && !win.isDestroyed() && win.isMaximized()) };
   });
 
   ipcMain.handle('pet:set-always-on-top', (_e, flag) => {

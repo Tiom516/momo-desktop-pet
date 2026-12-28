@@ -46,7 +46,7 @@ body.task-page {
   padding: 0 20px;
   -webkit-app-region: drag;
 }
-.electron .titlebar { padding-right: 150px; }
+.electron .titlebar { padding-right: 14px; }
 .titlebar button { -webkit-app-region: no-drag; }
 .tb-left { display: flex; align-items: center; gap: 13px; min-width: 0; }
 .brand { display: flex; align-items: center; gap: 8px; }
@@ -1481,3 +1481,44 @@ html.electron.is-doc-hidden * { animation-play-state: paused !important; }
 .hero[data-status="idle"] .dial { border-radius: 50%; }
 .hero[data-status="idle"] .dial::before { border-color: rgba(28, 37, 69, 0.12); }
 .hero[data-status="idle"] .hero-source { color: var(--text-3); }
+
+/* ------------------------------ 自定义窗口控制（Electron） ------------------------------ */
+.titlebar .tb-win {
+  display: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: 3px;
+  padding-left: 7px;
+  border-left: 1px solid rgba(28, 37, 69, 0.1);
+  -webkit-app-region: no-drag;
+}
+html.electron .titlebar .tb-win { display: inline-flex; }
+.tb-win-btn {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #5b6484;
+  cursor: pointer;
+  transition: background 0.16s, color 0.16s, border-color 0.16s, box-shadow 0.16s, transform 0.16s var(--ease-spring);
+}
+.tb-win-btn .ic { width: 14px; height: 14px; }
+.tb-win-btn:hover {
+  background: rgba(255, 255, 255, 0.84);
+  color: var(--ink);
+  border-color: rgba(28, 37, 69, 0.09);
+  box-shadow: 0 3px 9px rgba(44, 58, 110, 0.1);
+  transform: translateY(-1px);
+}
+.tb-win-btn:active { transform: translateY(0); background: #fff; }
+.tb-win-btn.is-close:hover {
+  background: linear-gradient(135deg, #ffe0e8, #ffcfdc);
+  border-color: rgba(240, 103, 138, 0.38);
+  color: #ad2b52;
+  box-shadow: 0 4px 12px rgba(240, 103, 138, 0.22);
+}

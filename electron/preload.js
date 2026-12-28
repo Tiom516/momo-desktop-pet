@@ -49,6 +49,8 @@ contextBridge.exposeInMainWorld('petAPI', {
   closeTask: () => ipcRenderer.send('task:close'),
   windowControl: (action) => ipcRenderer.send('window:control', action),
   onWindowControl: (cb) => subscribe('window:control', cb),
+  getWindowState: () => ipcRenderer.invoke('window:get-state'),
+  onWindowState: (cb) => subscribe('window:state', cb),
 
   // 桌宠拖动、缩放与置顶
   dragPet: (dx, dy) => ipcRenderer.send('pet:drag', { dx, dy }),
