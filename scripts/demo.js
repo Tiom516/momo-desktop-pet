@@ -135,7 +135,8 @@ async function main() {
     MOMO_SKIP_ONBOARDING: '1',
     MOMO_CLAUDE_DIR: empty('empty-claude'),
     MOMO_CODEX_DIR: empty('empty-codex'),
-    MOMO_WORKBUDDY_ROOT: empty('empty-workbuddy')
+    MOMO_WORKBUDDY_ROOT: empty('empty-workbuddy'),
+    MOMO_ANTIGRAVITY_DIR: empty('empty-antigravity')
   });
   delete env.MOMO_AGENT_TRIGGERED;
   delete env.MOMO_BRIDGE_TOKEN;

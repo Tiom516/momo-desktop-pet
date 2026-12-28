@@ -14,7 +14,8 @@ const { loadPricing, estimateCost } = require('../pricing');
 const { CodexAdapter } = require('./adapters/codex-adapter');
 const { WorkBuddyAdapter } = require('./adapters/workbuddy-adapter');
 const { BridgeAdapter } = require('./adapters/bridge-adapter');
-const { createAntigravityAdapter, createDoubaoAdapter } = require('./adapters/probe-adapters');
+const { createDoubaoAdapter } = require('./adapters/probe-adapters');
+const { AntigravityAdapter } = require('./adapters/antigravity-adapter');
 
 function isAwaiting(s) {
   return s && (s.status === 'awaiting_approval' || s.status === 'awaiting_input');
@@ -61,13 +62,18 @@ class AgentHub extends EventEmitter {
     this.workbuddyAdapter = opts.workbuddyAdapter || new WorkBuddyAdapter({ workspaceRoot: opts.workbuddyRoot, pollMs: opts.workbuddyPollMs || 2000 });
     this.bridgeAdapter = opts.bridgeAdapter || new BridgeAdapter({ pricing: this.pricing });
 
-    this.antigravityProbe = createAntigravityAdapter({});
+    this.antigravityAdapter = opts.antigravityAdapter || new AntigravityAdapter({
+      antigravityDir: opts.antigravityDir,
+      pollMs: opts.antigravityPollMs || 1200,
+      pricing: this.pricing
+    });
     this.doubaoProbe = createDoubaoAdapter({});
 
     this.adapters = [
       { id: 'claude', adapter: this.claudeWatcher, event: 'sessions', getter: () => this.claudeWatcher.getAllStates() },
       { id: 'codex', adapter: this.codexAdapter, event: 'sessions', getter: () => this.codexAdapter.getSessions() },
       { id: 'workbuddy', adapter: this.workbuddyAdapter, event: 'sessions', getter: () => this.workbuddyAdapter.getSessions() },
+      { id: 'antigravity', adapter: this.antigravityAdapter, event: 'sessions', getter: () => this.antigravityAdapter.getSessions() },
       { id: 'bridge', adapter: this.bridgeAdapter, event: 'sessions', getter: () => this.bridgeAdapter.getSessions() }
     ];
     this.adapterStates = new Map();
@@ -90,6 +96,7 @@ class AgentHub extends EventEmitter {
     });
     this.codexAdapter.on('sessions', (states) => this.setAdapterStates('codex', states || []));
     this.workbuddyAdapter.on('sessions', (states) => this.setAdapterStates('workbuddy', states || []));
+    this.antigravityAdapter.on('sessions', (states) => this.setAdapterStates('antigravity', states || []));
     this.bridgeAdapter.on('sessions', (states) => this.setAdapterStates('bridge', states || []));
   }
 
@@ -120,6 +127,11 @@ class AgentHub extends EventEmitter {
         st.agentLabel = 'WorkBuddy';
         st.source = 'agent';
         st.sessionKey = st.sessionKey || ('workbuddy:' + st.sessionId);
+      } else if (sourceId === 'antigravity') {
+        st.agentId = 'antigravity';
+        st.agentLabel = 'Antigravity';
+        st.source = 'agent';
+        st.sessionKey = st.sessionKey || ('antigravity:' + st.sessionId);
       }
       const key = st.sessionKey || ((st.agentId || sourceId) + ':' + st.sessionId);
       if (st.source === 'claude' || sourceId === 'claude') {
@@ -207,7 +219,7 @@ class AgentHub extends EventEmitter {
     const now = this.now();
     const byKey = new Map();
     // 先放入普通 adapter，再用 claude 覆盖同名 key
-    for (const sourceId of ['codex', 'workbuddy', 'bridge']) {
+    for (const sourceId of ['codex', 'workbuddy', 'antigravity', 'bridge']) {
       const map = this.adapterStates.get(sourceId) || new Map();
       for (const [k, st] of map) {
         if (byKey.has(k) && sourceId === 'bridge') continue;
@@ -406,7 +418,7 @@ class AgentHub extends EventEmitter {
       capabilities: { sessions: true, liveProgress: 'stream', tools: true, todos: true, subagents: true, tokens: true, cost: true, approvals: 'event' },
       note: '直接监听 ~/.claude 会话注册表与 transcript；可配合可选 hooks 获取低延迟审批事件'
     };
-    return [claudeInfo, this.codexAdapter.info(), this.workbuddyAdapter.info(), this.antigravityProbe.info(), this.doubaoProbe.info(), this.bridgeAdapter.info()];
+    return [claudeInfo, this.codexAdapter.info(), this.workbuddyAdapter.info(), this.antigravityAdapter.info(), this.doubaoProbe.info(), this.bridgeAdapter.info()];
   }
 }
 

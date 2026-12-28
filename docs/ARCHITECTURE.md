@@ -21,7 +21,7 @@
 └───────────────────────────────────────────────────────────────────┘   electron/paths.js
 ```
 
-- **数据来源**：Claude 会话通过只读文件系统（`~/.claude/sessions`、`projects/*.jsonl`）按字节偏移增量解析；Codex 解析 `~/.codex/sessions`；WorkBuddy 探测工作区；外部脚本/Agent 通过 HTTP 桥或 CLI 上报。主进程合并后广播给两个窗口。
+- **数据来源**：Claude 会话通过只读文件系统（`~/.claude/sessions`、`projects/*.jsonl`）按字节偏移增量解析；Codex 解析 `~/.codex/sessions`；Antigravity 解析 `~/.gemini/antigravity(-ide)/brain/<id>/.system_generated/logs/transcript_full.jsonl` 与 `conversation_summaries.db`（`electron/agent/adapters/antigravity-adapter.js`）；WorkBuddy 探测工作区；外部脚本/Agent 通过 HTTP 桥或 CLI 上报。主进程合并后广播给两个窗口。
 - **状态集中**：所有服务运行在主进程；渲染层只订阅推送并发送指令；AI 请求与 API Key 只在主进程处理。
 - **低开销**：透明窗点击穿透 + 固定窗口 CSS 缩放；常驻微动由 Motion Clock 低频驱动；任务台懒加载；系统健康仅任务台打开时采样。
 
@@ -66,7 +66,7 @@
 |---|---|
 | `electron/claude-watcher.js` | Claude 会话发现与 transcript 增量解析状态机（阶段、工具、子代理、Token/费用、空闲轮次兜底） |
 | `electron/agent/agent-hub.js` | 多 Agent 中枢：聚合各适配器会话、置顶/跟随、审批等待、输出兼容旧版 active state |
-| `electron/agent/adapters/*` | Codex JSONL、WorkBuddy 工作区、通用 Bridge 事件、豆包/Antigravity 探测 |
+| `electron/agent/adapters/*` | Codex JSONL、WorkBuddy 工作区、Antigravity transcript/摘要库、通用 Bridge 事件、豆包探测 |
 | `electron/approval-service.js` | 审批生命周期、风险分级、决策分发 |
 | `electron/hook-bridge.js` | Hook CLI：审批长轮询；`--ensure-pet` 启动联动；任何异常退出码 0 不阻塞 Agent |
 | `electron/ai/*` | `ai-service`（Key、历史、用量、总结缓存）、`providers`（OpenAI 兼容 / Anthropic）、`prompt-builder`、`cc-switch` |

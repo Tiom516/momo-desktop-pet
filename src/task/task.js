@@ -1579,7 +1579,7 @@
       { id: 'claude', name: 'Claude Code / CC-GUI', desc: '原生只读监听 ~/.claude 会话与 transcript；支持审批 Hook 联动' },
       { id: 'codex', name: 'Codex CLI / 桌面版', desc: '读取 ~/.codex/sessions/**/*.jsonl（MOMO_CODEX_DIR 可覆盖）' },
       { id: 'workbuddy', name: 'WorkBuddy', desc: '工作区 .workbuddy 活动探测（低置信度）+ /event 桥接' },
-      { id: 'antigravity', name: 'Antigravity', desc: '安装目录探测 + /event 桥接事件' },
+      { id: 'antigravity', name: 'Antigravity', desc: '只读监听 ~/.gemini/antigravity 对话 transcript 与摘要库（MOMO_ANTIGRAVITY_DIR 可覆盖）' },
       { id: 'doubao', name: '豆包', desc: '浏览器扩展 extensions/doubao-bridge + /event 桥接' },
       { id: 'bridge', name: '通用桥接 / 其他 Agent', desc: '通过 POST /event 或 scripts/agent-report.js 上报' }
     ];
@@ -1615,7 +1615,7 @@
       '<div class="set-actions"><button class="mini-btn" type="button" data-settings-action="agents-refresh">重新检测接入状态</button></div>' +
       '<p class="set-note">关闭「在桌宠与工作台中显示」后，该 Agent 的会话不再出现在桌宠与工作台；关闭「提醒我」后仍会显示状态，但等待确认不再弹气泡/通知。</p></div>' +
       '<div class="set-group"><h4>其他 / 自定义 Agent 的事件与审批（通用）</h4>' +
-      '<p class="set-note">Claude 使用只读会话监听与原生 Hook 审批；Codex 读取本地会话 JSONL；WorkBuddy / 豆包 / Antigravity 及其他任意工具都可通过统一事件桥接上报进度与等待确认：</p>' +
+      '<p class="set-note">Claude 使用只读会话监听与原生 Hook 审批；Codex 读取本地会话 JSONL；Antigravity 只读解析对话 transcript；WorkBuddy / 豆包 及其他任意工具都可通过统一事件桥接上报进度与等待确认：</p>' +
       '<code class="set-code">node scripts/agent-report.js --agent my-agent --session s-1 --type prompt.submitted --title "整理调研"</code>' +
       '<code class="set-code" style="margin-top:6px">node scripts/agent-report.js --agent antigravity --session ag-1 --type approval.requested --title "允许执行命令 npm test"</code>' +
       '<p class="set-note" style="margin-top:6px">agentId 可填任意名称（如 doubao、workbuddy、my-agent）；协议文档与事件类型见 README「多 Agent 支持矩阵」。审批风险分级、超时与高风险确认策略在「通知与审批」中统一配置，对所有 Agent 生效；自动显示 / 自动拉起也适用于全部 Agent（见「通用 → Agent 启动联动」）。</p></div>';

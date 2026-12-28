@@ -63,8 +63,10 @@ function createSmokeFixture(tmp) {
 
   const emptyCodex = path.join(tmp, 'empty-codex');
   const emptyWorkbuddy = path.join(tmp, 'empty-workbuddy');
+  const emptyAntigravity = path.join(tmp, 'empty-antigravity');
   fs.mkdirSync(emptyCodex, { recursive: true });
   fs.mkdirSync(emptyWorkbuddy, { recursive: true });
+  fs.mkdirSync(emptyAntigravity, { recursive: true });
 
   const env = {
     MOMO_USER_DATA: path.join(tmp, 'user-data'),
@@ -76,7 +78,8 @@ function createSmokeFixture(tmp) {
     MOMO_CLAUDE_SESSION_ID: sessionId,
     CLAUDE_CODE_SESSION_ID: sessionId,
     MOMO_CODEX_DIR: emptyCodex,
-    MOMO_WORKBUDDY_ROOT: emptyWorkbuddy
+    MOMO_WORKBUDDY_ROOT: emptyWorkbuddy,
+    MOMO_ANTIGRAVITY_DIR: emptyAntigravity
   };
   return { env: env, sessionId: sessionId, claudeDir: claudeDir, cwd: cwd };
 }

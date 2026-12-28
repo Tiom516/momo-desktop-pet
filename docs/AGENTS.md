@@ -7,7 +7,7 @@
 | Claude Code / CC-GUI | 只读 `~/.claude/sessions/*.json` 与 `~/.claude/projects/**/*.jsonl` 增量解析 | 可选 `momo-pet hooks install`（`PermissionRequest` 审批转发 + `SessionStart` 拉起桌宠） | 进度、工具、子代理、Token/费用、审批 |
 | Codex CLI | 只读 `~/.codex/sessions/**/*.jsonl` | 零配置；`MOMO_CODEX_DIR` 可覆盖目录 | 进度、工具、Token/费用、启发式审批 |
 | WorkBuddy | 探测 `~/WorkBuddy-cd/*/.workbuddy`（`MOMO_WORKBUDDY_ROOT` 覆盖） | 零配置或 `momo-pet report` / `/event` | 低置信度活动探测 |
-| Antigravity | 进程探测 + 桥接事件 | `momo-pet agent-report --agent antigravity ...` | 进程联动、事件上报 |
+| Antigravity | 只读 `~/.gemini/antigravity` 与 `~/.gemini/antigravity-ide` 的对话 transcript（`brain/<会话id>/.system_generated/logs/transcript_full.jsonl`）与 `conversation_summaries.db`（`MOMO_ANTIGRAVITY_DIR` 覆盖） | 零配置；审批等额外事件可用 `momo-pet agent-report --agent antigravity ...` | 进度、工具、Token/费用、标题与工作区 |
 | 豆包网页端 | `extensions/doubao-bridge` 浏览器扩展 | 手动在浏览器加载该目录 | 会话状态上报 |
 | 任意 CLI / 脚本 | 本地 HTTP 桥接 + CLI | 见下 | 进度、状态、事件 |
 

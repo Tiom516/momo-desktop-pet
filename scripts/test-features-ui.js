@@ -94,6 +94,7 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
       MOMO_CLAUDE_DIR: path.join(tmpUser, 'empty-claude'),
       MOMO_CODEX_DIR: path.join(tmpUser, 'empty-codex'),
       MOMO_WORKBUDDY_ROOT: path.join(tmpUser, 'empty-workbuddy'),
+      MOMO_ANTIGRAVITY_DIR: path.join(tmpUser, 'empty-antigravity'),
       MOMO_CCSWITCH_DISABLE: '1',
       MOMO_SKIP_ONBOARDING: '1', MOMO_DISABLE_WATCHER: '1'
     })

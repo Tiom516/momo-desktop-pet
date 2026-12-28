@@ -267,6 +267,7 @@ async function electronPhase() {
       MOMO_CLAUDE_DIR: fx.claudeDir,
       MOMO_CODEX_DIR: fx.codexDir,
       MOMO_WORKBUDDY_ROOT: path.join(tmp, 'empty-workbuddy'),
+      MOMO_ANTIGRAVITY_DIR: path.join(tmp, 'empty-antigravity'),
       MOMO_CCSWITCH_DISABLE: '1',
       MOMO_SKIP_ONBOARDING: '1',
       MOMO_DISABLE_WATCHER: '1'

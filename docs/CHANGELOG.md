@@ -2,6 +2,17 @@
 
 本项目的显著变更记录。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [Semantic Versioning](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+### Added
+- **Antigravity 原生实时监听**（`electron/agent/adapters/antigravity-adapter.js`）：只读解析 `~/.gemini/antigravity` 与 `~/.gemini/antigravity-ide` 下 `brain/<会话id>/.system_generated/logs/transcript_full.jsonl`（增量读取）与 `conversation_summaries.db`（标题、工作区、运行状态），在桌宠与工作台实时汇报任务标题、当前工具/阶段、Token/费用与完成状态；`MOMO_ANTIGRAVITY_DIR` 可覆盖数据目录，`/event` 桥接仍可用于补充审批事件
+- 诊断与首次引导的 Agent 探测新增 `~/.gemini/antigravity`、`~/.gemini/antigravity-ide` 路径
+- 单测新增 Antigravity transcript 状态机、Hub 集成与摘要库 SQLite（Electron 自带 Node）联合解析用例
+
+### Changed
+- 设置中心「Agent 接入」Antigravity 卡片改为真实监听状态与能力标签
+- 测试/演示夹具默认隔离 `MOMO_ANTIGRAVITY_DIR`，避免读取本机真实数据
+
 ## [3.1.0] - 2026-12-25
 
 ### Added

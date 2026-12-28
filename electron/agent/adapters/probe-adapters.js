@@ -1,6 +1,6 @@
 /*
- * Antigravity / 豆包 等桌面工具的探测型 Adapter 信息
- * 这些工具本地格式随版本变化且部分为闭源云端会话，优先通过 /event 桥接 / 浏览器扩展上报；
+ * 豆包 桌面/网页工具 的探测型 Adapter 信息
+ * 豆包为闭源云端会话，无法本地解析，优先通过 /event 桥接 / 浏览器扩展上报；
  * 这里只负责探测本机是否存在相关数据目录并声明能力。
  */
 'use strict';
@@ -37,7 +37,7 @@ class ProbeAdapter {
     const pr = this.probe();
     return {
       id: this.id, displayName: this.displayName,
-      status: pr.found ? 'bridge-only' : 'bridge-only',
+      status: 'bridge-only',
       confidence: 'high',
       paths: pr.foundPaths.length ? pr.foundPaths : this.paths(),
       found: pr.found,
@@ -48,21 +48,6 @@ class ProbeAdapter {
   start() {}
   stop() {}
   getSessions() { return []; }
-}
-
-function createAntigravityAdapter(opts) {
-  const appdata = process.env.APPDATA || path.join(os.homedir(), 'AppData', 'Roaming');
-  return new ProbeAdapter(Object.assign({
-    id: 'antigravity', displayName: 'Antigravity',
-    envVar: 'MOMO_ANTIGRAVITY_DIR',
-    defaultPaths: [
-      path.join(appdata, 'Antigravity'),
-      path.join(appdata, 'Antigravity IDE'),
-      path.join(os.homedir(), '.antigravity'),
-      path.join(os.homedir(), '.antigravity-ide')
-    ],
-    note: '已探测本地数据目录；推荐通过 VS Code/Antigravity 扩展或桥接脚本 POST /event 上报实时进度'
-  }, opts || {}));
 }
 
 function createDoubaoAdapter(opts) {
@@ -80,4 +65,4 @@ function createDoubaoAdapter(opts) {
   }, opts || {}));
 }
 
-module.exports = { ProbeAdapter, createAntigravityAdapter, createDoubaoAdapter };
+module.exports = { ProbeAdapter, createDoubaoAdapter };

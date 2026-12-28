@@ -106,7 +106,7 @@ MOMO, Taotao, Ache, Yunbao, Ruirui and Naitang — each with an original 3D chib
 | **Claude Code / CC-GUI** | Read-only `~/.claude/sessions/*.json` + `projects/**/*.jsonl` incremental transcript parser | Zero-config progress; optional hooks for approvals + auto-launch | Phases, tools, todos, subagents, errors, tokens/cost, compact filtering, idle turn fallback, approval loop |
 | **Codex CLI** | Read-only `~/.codex/sessions/**/*.jsonl` (`MOMO_CODEX_DIR` override) | None | Progress, tools, tokens/cost, heuristic weak hints |
 | **WorkBuddy** | `~/WorkBuddy-cd/*/.workbuddy` probe (`MOMO_WORKBUDDY_ROOT` override) + HTTP bridge | None or reporting script | Low-confidence activity detection; `momo-pet report` / `/event` recommended |
-| **Antigravity** | Process probe + bridge events | `momo-pet agent-report --agent antigravity ...` | Process linkage, event reporting |
+| **Antigravity** | Read-only parse of `~/.gemini/antigravity` and `~/.gemini/antigravity-ide` conversation transcripts (`brain/<id>/.system_generated/logs/transcript_full.jsonl`) + summary DB `conversation_summaries.db` (`MOMO_ANTIGRAVITY_DIR` override) | Zero config; optional `momo-pet agent-report --agent antigravity ...` for extra events | Task title & workspace, current tool/phase, tokens/cost, completion; legacy `.pb` conversations are not parsed |
 | **Doubao (web)** | Browser extension [`extensions/doubao-bridge`](https://github.com/Tiom516/momo-desktop-pet/tree/main/extensions/doubao-bridge) (Chrome/Edge MV3) | Manual extension load | Reports web conversation state to the local bridge |
 | **Any CLI / agent** | `momo-pet ensure` + `momo-pet report` / HTTP bridge (`/task`, `/event`) | One command | Progress, phases, logs, deliverables, multi-session events |
 

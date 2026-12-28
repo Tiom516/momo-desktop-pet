@@ -73,7 +73,10 @@ function detectAgents() {
   add('codex', 'Codex CLI', [process.env.MOMO_CODEX_DIR || path.join(home, '.codex')], { bin: codexBin });
   const wbBin = whichSync('workbuddy');
   add('workbuddy', 'WorkBuddy', [process.env.MOMO_WORKBUDDY_ROOT || path.join(home, 'WorkBuddy-cd'), path.join(home, '.workbuddy')], { bin: wbBin });
-  add('antigravity', 'Antigravity', [path.join(home, '.antigravity'), path.join(home, '.antigravity-ide')], { bin: '' });
+  const agPaths = process.env.MOMO_ANTIGRAVITY_DIR
+    ? process.env.MOMO_ANTIGRAVITY_DIR.split(path.delimiter).filter(Boolean)
+    : [path.join(home, '.gemini', 'antigravity'), path.join(home, '.gemini', 'antigravity-ide'), path.join(home, '.antigravity'), path.join(home, '.antigravity-ide')];
+  add('antigravity', 'Antigravity', agPaths, { bin: '' });
   return list;
 }
 
