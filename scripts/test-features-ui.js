@@ -136,7 +136,7 @@ function rawRequest(port, method, urlPath, body, headers, timeoutMs) {
       tabs: document.querySelectorAll('#settingsNav [data-settings-tab]').length,
       text: document.querySelector('#settingsBody').textContent.slice(0, 240)
     }));
-    check('settings center opens with tabs', settingsOpen.visible && settingsOpen.tabs === 7 && /开机自启动|启动与窗口/.test(settingsOpen.text), JSON.stringify(settingsOpen));
+    check('settings center opens with tabs', settingsOpen.visible && settingsOpen.tabs === 8 && /开机自启动|启动与窗口/.test(settingsOpen.text), JSON.stringify(settingsOpen));
     const autoRows = await task.evaluate(() => ({
       text: document.querySelector('#settingsBody').textContent.replace(/\s+/g, ' '),
       showCb: !!document.querySelector('#settingsBody [data-setting="general.autoShowOnAgent"]'),

@@ -1485,6 +1485,8 @@ body.pet-page {
 .ct-go { flex: none; color: rgba(255, 255, 255, 0.6); font-size: 16px; display: grid; place-items: center; }
 .ctx-task:hover .ct-go { color: #fff; transform: translateX(2px); transition: transform 0.2s; }
 .ctx-task.is-idle .ct-ico { background: linear-gradient(135deg, #ffe6ae, #ffd0e4); }
+.ctx-journal { margin-bottom: 10px; }
+.ctx-journal .ct-ico { background: linear-gradient(135deg, #d9d0ff, #c9e6ff); }
 
 .ctx-foot {
   display: flex;

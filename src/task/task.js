@@ -64,6 +64,13 @@
     syncPill: $('#syncPill'),
     btnBackDesktop: $('#btnBackDesktop'),
     backLabel: $('#backLabel'),
+    btnHelp: $('#btnHelp'),
+    railTabs: $('#railTabs'),
+    railPcDot: $('#railPcDot'),
+    heroIdleActions: $('#heroIdleActions'),
+    heroIdleJournal: $('#heroIdleJournal'),
+    heroIdleNew: $('#heroIdleNew'),
+    heroIdleConnect: $('#heroIdleConnect'),
     tbStatusText: $('#tbStatusText'),
     tbDot: $('#tbDot'),
     composerLayer: $('#composerLayer'),
@@ -171,6 +178,10 @@
   var autoStatus = null;
   var settingsRefreshSeq = 0;
   var settingsSaving = 0;
+  var journalSettings = null;
+  var journalClearArmUntil = 0;
+  var currentView = 'task';
+  var railTab = 'pet';
   var taskUpdateState = { status: 'idle' };
   var welcomeStep = 1;
   var welcomeDiagnostics = null;
@@ -206,6 +217,7 @@
     renderSettingsNav();
     if (isSettingsOpen()) renderSettingsBody();
     if (isWelcomeOpen()) renderWelcome();
+    if (window.MomoJournal && window.MomoJournal.onLocaleChange) window.MomoJournal.onLocaleChange();
   }
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   function formatClock(ts) {
@@ -304,6 +316,9 @@
 
     // ---- 主卡片 ----
     el.hero.setAttribute('data-status', status);
+    el.hero.classList.toggle('is-live', live);
+    if (el.heroIdleActions) el.heroIdleActions.hidden = status !== 'idle';
+    if (el.heroIdleNew) el.heroIdleNew.hidden = isElectron;
     setText(el.heroStatusText, STATUS_TEXT[status] || '进行中');
     var activeAgentName = s.agentLabel || 'Agent';
     var titleFallback = status === 'idle' ? (isElectron ? activeAgentName + ' 当前空闲中' : '现在没有进行中的任务') : '正在读取会话…';
@@ -880,6 +895,8 @@
   function renderTaskList(s) {
     var live = isLiveState(s);
     if (el.btnNewTask) el.btnNewTask.hidden = live || isElectron;
+    var sideQuote = D.querySelector('.sidebar .side-quote');
+    if (sideQuote) sideQuote.hidden = live || isElectron;
     if (live && el.sideHeadLabel) setText(el.sideHeadLabel, currentSessions.length > 1 ? '活跃会话' : '实时会话');
     if ((live || isElectron) && el.sideQuoteText) {
       setText(el.sideQuoteText, 'MOMO 只读监听各 Agent 的会话记录，把正在做的步骤、改过的文件、等待确认与运行状态实时汇报到桌面。');
@@ -1413,9 +1430,11 @@
   function renderAlerts(st) {
     alertsState = st || null;
     if (!el.healthAlerts) return;
+    var activeList = (st && Array.isArray(st.active)) ? st.active : [];
+    if (el.railPcDot) el.railPcDot.hidden = !(isElectron && activeList.length);
     if (!isElectron) { el.healthAlerts.hidden = true; return; }
     if (isSettingsOpen()) return;
-    var active = (st && Array.isArray(st.active)) ? st.active : [];
+    var active = activeList;
     var history = (st && Array.isArray(st.history)) ? st.history : [];
     if (!active.length) {
       el.healthAlerts.hidden = true;
@@ -1463,6 +1482,9 @@
         aiState = r;
         if (r.lastTurn && r.lastTurn.summary) { currentSummary = r.lastTurn.summary; summaryStatus = 'done'; }
       }
+    }).catch(function () {}));
+    if (bridge.journalGetSettings) tasks.push(Promise.resolve(bridge.journalGetSettings()).then(function (r) {
+      if (r && r.ok && seq === settingsRefreshSeq) journalSettings = r;
     }).catch(function () {}));
     return Promise.all(tasks).then(function () {
       if (seq !== settingsRefreshSeq) return;
@@ -1743,6 +1765,8 @@
         numRow('久坐提醒（分钟）', '0 表示关闭；连续工作到点提醒起身活动', 'focus.sedentaryMin', fo.sedentaryMin, 0, 240, 5) +
         numRow('护眼提醒（分钟）', '0 表示关闭；20-20-20 护眼提醒', 'focus.eyeRestMin', fo.eyeRestMin, 0, 120, 5) +
         '<div class="set-actions"><button class="mini-btn" type="button" data-settings-action="focus-reset">重置当前计时</button></div></div>';
+    } else if (settingsTab === 'journal') {
+      html = renderJournalSettingsTab(s);
     } else if (settingsTab === 'security') {
       var inf = bridgeInfo || { port: se.bridgePort, token: '加载中…', listening: false, dataDir: '' };
       html = '<div class="set-group"><h4>本地桥接</h4>' +
@@ -1762,6 +1786,72 @@
       (settingsTab !== 'security' ? '<button class="mini-btn" type="button" data-settings-action="reset-section" data-section="' + settingsTab + '">恢复本页默认</button>' : '') +
       '</div>';
     el.settingsBody.innerHTML = html;
+  }
+
+  function renderJournalSettingsTab(s) {
+    var jv = journalSettings || {};
+    var js = jv.settings || {
+      enabled: true, sources: { claude: true, codex: true, bridge: true }, recordPromptText: true,
+      retentionDays: 365, petNotes: true, dailyNote: true, excludedProjects: [], ignoredSessions: []
+    };
+    var src = js.sources || {};
+    var fresh = jv.freshness || {};
+    var storage = jv.storage || { files: 0, bytes: 0 };
+    var confirming = Date.now() < journalClearArmUntil;
+    var ignored = js.ignoredSessions || [];
+    var ignoredHtml = ignored.length
+      ? ignored.slice(0, 12).map(function (k) {
+          return '<div class="jw-row"><div class="jw-main"><div class="jw-sub">' + esc(k) + '</div></div><button class="mini-btn" type="button" data-settings-action="journal-unignore" data-key="' + esc(k) + '">' + esc(T('journal.settings.unignore')) + '</button></div>';
+        }).join('')
+      : '<p class="set-note">' + esc(T('journal.settings.none')) + '</p>';
+    var sizeKb = Math.max(0, Number(storage.bytes) || 0) / 1024;
+    var sizeText = sizeKb >= 1024 ? (sizeKb / 1024).toFixed(1) + ' MB' : Math.round(sizeKb) + ' KB';
+    var srcInfo = jv.sourceInfo || {};
+    function srcRow(key, label, supported) {
+      var enabled = src[key] !== false;
+      var info = srcInfo[key] || {};
+      var tag, tagCls, meta;
+      if (supported === false) {
+        tag = T('journal.settings.reserved'); tagCls = 'is-off';
+        meta = info.path ? T('journal.settings.path', { path: info.path }) : '';
+      } else if (info.detected) {
+        tag = T('journal.settings.indexedCount', { n: info.indexed || 0 }); tagCls = 'is-ok';
+        meta = T('journal.settings.detected') + (info.path ? ' · ' + T('journal.settings.path', { path: info.path }) : '');
+      } else {
+        tag = T('journal.settings.notDetected'); tagCls = 'is-warn';
+        meta = info.path ? T('journal.settings.path', { path: info.path }) : T('journal.settings.noPath');
+      }
+      var ctl = supported === false
+        ? '<input type="checkbox" disabled aria-label="' + esc(label) + '" title="' + esc(T('journal.settings.reserved')) + '">'
+        : '<input type="checkbox" data-setting="journal.sources.' + key + '"' + (enabled ? ' checked' : '') + ' aria-label="' + esc(label) + '">';
+      return '<div class="jset-src"><div class="jset-src-main"><div class="jset-src-name">' + esc(label) +
+        '<span class="jset-src-tag ' + tagCls + '">' + esc(tag) + '</span></div>' +
+        (meta ? '<div class="jset-src-meta">' + esc(meta) + '</div>' : '') +
+        '</div><div class="jset-src-ctl">' + ctl + '</div></div>';
+    }
+    return '<div class="set-group"><h4>' + esc(T('journal.settings.enable')) + '</h4>' +
+      ckRow(T('journal.settings.enable'), T('journal.settings.enableHint'), 'journal.enabled', js.enabled) +
+      '</div><div class="set-group"><h4>' + esc(T('journal.settings.sources')) + '</h4>' +
+      srcRow('claude', T('journal.settings.sourceClaude'), true) +
+      srcRow('codex', T('journal.settings.sourceCodex'), true) +
+      srcRow('bridge', T('journal.settings.sourceBridge'), false) +
+      '<p class="set-note">' + esc(T('journal.settings.sourcesHint')) + '</p>' +
+      '</div><div class="set-group"><h4>' + esc(T('journal.settings.privacy')) + '</h4>' +
+      ckRow(T('journal.settings.recordText'), T('journal.settings.recordTextHint'), 'journal.recordPromptText', js.recordPromptText !== false) +
+      numRow(T('journal.settings.retention'), T('journal.settings.retentionHint'), 'journal.retentionDays', js.retentionDays == null ? 365 : js.retentionDays, 1, 3650, 1) +
+      '<div class="set-row is-col"><label>' + esc(T('journal.settings.excluded')) + '<small>' + esc(T('journal.settings.excludedHint')) + '</small></label><div class="set-ctl"><input type="text" data-setting="journal.excludedProjects" value="' + esc((js.excludedProjects || []).join(', ')) + '" placeholder="例如：测试项目, D:\\temp"></div></div>' +
+      '</div><div class="set-group"><h4>' + esc(T('journal.settings.pet')) + '</h4>' +
+      ckRow(T('journal.settings.petNotes'), T('journal.settings.petNotesHint'), 'journal.petNotes', js.petNotes !== false) +
+      ckRow(T('journal.settings.dailyNote'), T('journal.settings.dailyNoteHint'), 'journal.dailyNote', js.dailyNote !== false) +
+      '</div><div class="set-group"><h4>' + esc(T('journal.settings.storage')) + '</h4>' +
+      '<p class="set-note' + (fresh.scanning ? ' jset-warn' : ' jset-ok') + '">' + esc(fresh.scanning ? T('journal.scanning', { done: fresh.done || 0, total: fresh.total || 0 }) : T('journal.indexedAt', { time: fresh.indexedAt ? formatClock(fresh.indexedAt).slice(0, 5) : '—' })) + ' · ' + esc(T('journal.settings.storageInfo', { files: storage.files || 0, size: sizeText })) + '</p>' +
+      (jv.dataDir ? '<p class="set-note">' + esc(T('journal.settings.dataDir', { dir: jv.dataDir })) + '</p>' : '') +
+      '<div class="jset-actions">' +
+      '<button class="mini-btn" type="button" data-settings-action="journal-open-dir">' + esc(T('journal.settings.openDir')) + '</button>' +
+      '<button class="mini-btn' + (confirming ? ' primary' : '') + '" type="button" data-settings-action="journal-clear">' + esc(confirming ? T('journal.settings.clearConfirm') : T('journal.settings.clear')) + '</button>' +
+      '</div><p class="set-note">' + esc(T('journal.settings.clearHint')) + '</p>' +
+      '<p class="set-note">' + esc(T('journal.settings.ignored')) + '</p><div class="jset-ignored">' + ignoredHtml + '</div>' +
+      '</div>';
   }
 
   function renderAboutSection(g) {
@@ -1933,6 +2023,9 @@
     if (t.type === 'checkbox') val = !!t.checked;
     else if (t.type === 'number') { val = Number(t.value); if (!isFinite(val)) return; }
     else val = t.value;
+    if (path === 'journal.excludedProjects') {
+      val = String(val || '').split(/[,\n，、;；]+/).map(function (x) { return x.trim(); }).filter(Boolean).slice(0, 50);
+    }
     var patch = {};
     patch[parts[0]] = {};
     if (parts.length === 3) {
@@ -1959,6 +2052,10 @@
           refreshSettingsData();
         } else if (path === 'approval.highRiskMode') {
           refreshApprovalState();
+        } else if (path.indexOf('journal.') === 0) {
+          refreshSettingsData().then(function () {
+            if (isSettingsOpen()) renderSettingsBody();
+          });
         }
       } else {
         settingsHint('保存失败，请检查输入', 'set-bad');
@@ -2149,6 +2246,45 @@
       }).catch(function () {});
       return;
     }
+    if (action === 'journal-clear') {
+      if (Date.now() >= journalClearArmUntil) {
+        journalClearArmUntil = Date.now() + 3500;
+        renderSettingsBody();
+        settingsHint(T('journal.settings.clearConfirm'), 'set-warn');
+        return;
+      }
+      journalClearArmUntil = 0;
+      Promise.resolve(bridge.journalClear()).then(function (res) {
+        if (res && res.ok) {
+          settingsHint(T('journal.settings.cleared'), 'set-ok');
+          toast(T('journal.settings.cleared'));
+          return refreshSettingsData();
+        }
+      }).catch(function () {}).then(function () {
+        if (isSettingsOpen()) renderSettingsBody();
+        if (window.MomoJournal && window.MomoJournal.isOpen()) window.MomoJournal.reload();
+      });
+      return;
+    }
+    if (action === 'journal-open-dir') {
+      Promise.resolve(bridge.journalOpenDataDir()).then(function (res) {
+        if (res && !res.ok && res.error) settingsHint(res.error, 'set-bad');
+      }).catch(function () {});
+      return;
+    }
+    if (action === 'journal-unignore') {
+      var jkey = btn.getAttribute('data-key') || '';
+      var cur = (journalSettings && journalSettings.settings && journalSettings.settings.ignoredSessions) || [];
+      var next = cur.filter(function (k) { return k !== jkey; });
+      Promise.resolve(bridge.journalUpdateSettings({ ignoredSessions: next })).then(function (res) {
+        if (res && res.ok && res.view) journalSettings = res.view;
+        else if (journalSettings && journalSettings.settings) journalSettings.settings.ignoredSessions = next;
+        settingsHint(T('journal.settings.saved'), 'set-ok');
+        if (isSettingsOpen()) renderSettingsBody();
+        if (window.MomoJournal && window.MomoJournal.isOpen()) window.MomoJournal.reload();
+      }).catch(function () {});
+      return;
+    }
     if (action === 'copy-token') {
       var tok = (bridgeInfo && bridgeInfo.token) || '';
       copyText(tok).then(function (ok) { settingsHint(ok ? 'Token 已复制' : '复制失败，请手动选中复制', ok ? 'set-ok' : 'set-bad'); });
@@ -2190,8 +2326,84 @@
     }
   }
 
+  function setRailTab(tab, opts) {
+    opts = opts || {};
+    if (['pet', 'pc', 'connect'].indexOf(tab) < 0) tab = 'pet';
+    railTab = tab;
+    if (el.railTabs) {
+      el.railTabs.querySelectorAll('[data-rail-tab]').forEach(function (b) {
+        var on = b.getAttribute('data-rail-tab') === tab;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    D.querySelectorAll('.rail-pane').forEach(function (p) {
+      p.hidden = p.getAttribute('data-rail-pane') !== tab;
+    });
+    if (!opts.initial) {
+      try { localStorage.setItem('momo-rail-tab', tab); } catch (e) { /* ignore */ }
+    }
+  }
+
+  function setView(view, opts) {
+    opts = opts || {};
+    var next = view === 'journal' ? 'journal' : 'task';
+    currentView = next;
+    var ws = D.querySelector('.workspace');
+    var jv = D.getElementById('journalView');
+    if (ws) ws.hidden = next === 'journal';
+    if (jv) jv.hidden = next !== 'journal';
+    var sw = D.getElementById('viewSwitch');
+    if (sw) {
+      sw.querySelectorAll('.vs-btn').forEach(function (b) {
+        var on = b.getAttribute('data-view') === next;
+        b.classList.toggle('is-on', on);
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+    }
+    if (!opts.initial) {
+      try { localStorage.setItem('momo-task-view', next); } catch (e) { /* ignore */ }
+    }
+    if (next === 'journal') {
+      if (window.MomoJournal) window.MomoJournal.open({ range: opts.range || '' });
+    } else if (window.MomoJournal) {
+      window.MomoJournal.close();
+    }
+  }
+
   function bindEvents() {
     if (el.btnCharacters) el.btnCharacters.addEventListener('click', openCharacterModal);
+    var viewSwitch = D.getElementById('viewSwitch');
+    if (viewSwitch) {
+      viewSwitch.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-view]');
+        if (!b) return;
+        setView(b.getAttribute('data-view'));
+      });
+    }
+    // 右栏标签（桌宠 / 电脑 / 接入）
+    if (el.railTabs) {
+      el.railTabs.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rail-tab]');
+        if (!b) return;
+        setRailTab(b.getAttribute('data-rail-tab'));
+      });
+    }
+    try {
+      var savedRail = localStorage.getItem('momo-rail-tab');
+      if (savedRail && ['pet', 'pc', 'connect'].indexOf(savedRail) >= 0) setRailTab(savedRail, { initial: true });
+      else setRailTab('pet', { initial: true });
+    } catch (e) { setRailTab('pet', { initial: true }); }
+    if (el.btnHelp) {
+      el.btnHelp.addEventListener('click', function () {
+        if (currentView !== 'task') setView('task');
+        setRailTab('connect');
+        toast('已在右侧打开「接入」说明');
+      });
+    }
+    if (el.heroIdleJournal) el.heroIdleJournal.addEventListener('click', function () { setView('journal'); });
+    if (el.heroIdleConnect) el.heroIdleConnect.addEventListener('click', function () { setRailTab('connect'); });
+    if (el.heroIdleNew) el.heroIdleNew.addEventListener('click', function () { openComposer(); });
 
     // 设置中心
     if (el.btnSettings) el.btnSettings.addEventListener('click', function () { openSettings('general'); });
@@ -2572,12 +2784,20 @@
 
     // 键盘
     window.addEventListener('keydown', function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && (e.key === '1' || e.key === '2')) {
+        if (isSettingsOpen() || isWelcomeOpen()) return;
+        e.preventDefault();
+        setView(e.key === '1' ? 'task' : 'journal');
+        return;
+      }
       if (e.key === 'Escape') {
         if (isWelcomeOpen()) { closeWelcome(true); return; }
         if (el.settingsModal && !el.settingsModal.hidden) { closeSettings(); return; }
         if (!el.composerLayer.hidden) closeComposer();
       }
     });
+    // 供手账等模块主动打开设置中心（如「打开手账设置」）
+    window.MomoTaskOpenSettings = function (tab) { openSettings(tab || 'general'); };
   }
 
   function init() {
@@ -2622,6 +2842,12 @@
         if (payload) applyCharacterVisual(payload);
       }).catch(function () { /* ignore */ });
     }
+    var initView = 'task';
+    if (params.get('view') === 'journal') initView = 'journal';
+    else if (!params.get('panel') && params.get('compose') !== '1') {
+      try { if (localStorage.getItem('momo-task-view') === 'journal') initView = 'journal'; } catch (e) { /* ignore */ }
+    }
+    if (initView === 'journal') setTimeout(function () { setView('journal', { range: params.get('range') || '', initial: true }); }, 0);
     if (params.get('panel') === 'characters') {
       setTimeout(openCharacterModal, 420);
     } else if (params.get('panel') === 'settings') {
@@ -2748,6 +2974,8 @@
         openSettings('general');
       } else if (cmd.type === 'open-panel' && cmd.panel === 'welcome') {
         openWelcome();
+      } else if (cmd.type === 'open-view') {
+        setView(cmd.view === 'journal' ? 'journal' : 'task', { range: cmd.range || '' });
       } else if (cmd.type === 'external-notice') {
         var now = Date.now();
         if (now - lastNoticeAt > 5000) {

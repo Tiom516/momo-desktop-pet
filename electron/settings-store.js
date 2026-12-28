@@ -86,6 +86,16 @@ const DEFAULTS = {
   security: {
     restrictCors: true,
     bridgePort: 47321
+  },
+  journal: {
+    enabled: true,
+    sources: { claude: true, codex: true, bridge: true }, // 只读的数据来源开关
+    recordPromptText: true, // 关：不保存提问 / 回复正文，仅保留前 40 字摘要与计数
+    retentionDays: 365,     // 手账索引保留天数（不影响原始 transcript）
+    petNotes: true,         // 任务完成后桌宠手账小记
+    dailyNote: true,        // 每日首次见面的手账小结
+    excludedProjects: [],   // 按项目名或 cwd 前缀排除
+    ignoredSessions: []     // 手动忽略的会话 key
   }
 };
 
@@ -114,6 +124,21 @@ function toEnum(v, allowed, def) {
 function toTime(v, def) {
   const s = String(v == null ? '' : v).trim();
   return /^([01]\d|2[0-3]):[0-5]\d$/.test(s) ? s : def;
+}
+function toStrList(v, maxItems, maxLen) {
+  if (!Array.isArray(v)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const raw of v) {
+    const s = toStr(raw, maxLen, '');
+    if (!s) continue;
+    const key = s.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(s);
+    if (out.length >= maxItems) break;
+  }
+  return out;
 }
 
 function sanitize(input, opts) {
@@ -196,6 +221,19 @@ function sanitize(input, opts) {
   out.security.restrictCors = toBool(s.restrictCors, DEFAULTS.security.restrictCors);
   out.security.bridgePort = toNum(s.bridgePort, 1024, 65535, DEFAULTS.security.bridgePort, true);
 
+  const j = isObj(input.journal) ? input.journal : {};
+  out.journal.enabled = toBool(j.enabled, DEFAULTS.journal.enabled);
+  const jsrc = isObj(j.sources) ? j.sources : {};
+  out.journal.sources.claude = toBool(jsrc.claude, DEFAULTS.journal.sources.claude);
+  out.journal.sources.codex = toBool(jsrc.codex, DEFAULTS.journal.sources.codex);
+  out.journal.sources.bridge = toBool(jsrc.bridge, DEFAULTS.journal.sources.bridge);
+  out.journal.recordPromptText = toBool(j.recordPromptText, DEFAULTS.journal.recordPromptText);
+  out.journal.retentionDays = toNum(j.retentionDays, 1, 3650, DEFAULTS.journal.retentionDays, true);
+  out.journal.petNotes = toBool(j.petNotes, DEFAULTS.journal.petNotes);
+  out.journal.dailyNote = toBool(j.dailyNote, DEFAULTS.journal.dailyNote);
+  out.journal.excludedProjects = toStrList(j.excludedProjects, 50, 120);
+  out.journal.ignoredSessions = toStrList(j.ignoredSessions, 200, 160);
+
   out.version = DEFAULTS.version;
   return out;
 }
@@ -276,4 +314,4 @@ class SettingsStore {
   }
 }
 
-module.exports = { SettingsStore, DEFAULTS, sanitize };
+module.exports = { SettingsStore, DEFAULTS, sanitize, toStrList };

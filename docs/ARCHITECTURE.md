@@ -74,6 +74,7 @@
 | `electron/system-monitor.js` | CPU/内存/磁盘/温度采样（仅任务台打开时），非 Windows 温度降级 |
 | `electron/alert-center.js` | 健康告警：持续 + 迟滞 + 冷却 + 免打扰 |
 | `electron/character/character-manager.js` | 内置（只读 `characters/`）与用户自定义角色/皮肤管理 |
+| `electron/journal/*` | 工作手账（Work Journal）：`journal-parsers`（Claude / Codex 行解析）、`journal-metrics`（轮次 / 时长并集 / Token 去重 / 费用口径）、`journal-store`（`<userData>/journal/` 原子读写与保留期）、`journal-indexer`（游标增量扫描、分片让出）、`journal-export`（Markdown / JSON 与脱敏）、`journal-service`（查询 DTO、模板 / AI 复盘、设置）；核心不依赖 Electron |
 | `electron/settings-store.js` | 单一 `settings.json`，字段级校验、原子写入 |
 | `src/pet/pet.js` | 桌宠视觉与交互：缩放、点击穿透、表情动作、Motion Clock、粒子、菜单、聊天、审批/专注 UI、角色渲染 |
 | `src/task/task.js` | 工作台：步骤/日志/输出/会话/健康/审批中心/AI 总结/专注/告警/设置中心/角色选择 |
@@ -88,6 +89,8 @@
 | `scripts/test-characters.js` | 角色包校验与皮肤 |
 | `scripts/test-cli.js` | 跨平台路径、启动器、Hook 安装、自启、CLI setup/doctor/uninstall |
 | `scripts/test-features.js` | 设置、专注、告警、审批、AI、CC Switch、进程探测、启动联动 |
+| `scripts/test-journal.js` | 工作手账：解析 / 轮次切分 / 时长与 Token 口径 / 费用 / 增量索引 / 查询 / 导出脱敏（合成夹具） |
+| `scripts/test-journal-ui.js` | 工作手账 UI：浏览器演示模式 + Electron 真实主进程（视图切换、详情、设置、隐私重建、忽略会话、导出、HTTP 桥） |
 | `scripts/test-electron-ui.js` / `test-features-ui.js` | Electron 真实交互 UI |
 | `scripts/e2e-browser.js` | 浏览器演示模式端到端 |
 | `electron/smoke.js` | Electron 冒烟（多 Agent、角色、健康、内存、窗口断言） |

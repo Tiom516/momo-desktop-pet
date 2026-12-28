@@ -1276,3 +1276,208 @@ html.electron.is-doc-hidden * { animation-play-state: paused !important; }
 .about-links { flex-wrap: wrap; }
 .about-status { font-size: 12px; margin-top: 6px; }
 @media (max-width: 640px) { .welcome-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ==========================================================================
+   UI 优化（P0/P1）：可读性、右栏标签、待机态、帮助入口
+   ========================================================================== */
+
+/* ---- 标题栏 ---- */
+.titlebar .tb-status { max-width: min(36vw, 420px); font-size: 11.5px; }
+.tb-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-help {
+  width: 32px; height: 32px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(28, 37, 69, 0.08);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background 0.18s, box-shadow 0.18s, transform 0.18s var(--ease-spring);
+}
+.tb-help:hover { background: #fff; transform: translateY(-1px); box-shadow: var(--shadow-card); }
+.tb-help .ic { width: 15px; height: 15px; }
+
+/* ---- 通用卡片：近实体化、统一圆角与层级 ---- */
+.card {
+  background: #fffdf9;
+  border-radius: 20px;
+  box-shadow: 0 6px 18px rgba(44, 58, 110, 0.06);
+}
+.soft-pill { font-size: 11px; }
+.card-kicker { font-size: 10.5px; }
+.health-card .health-metric small, .health-foot { font-size: 11px; color: var(--text-3); }
+
+/* ---- 左侧栏：紧凑、可滚动、主按钮吸底 ---- */
+.sidebar { overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.hello h2 { font-size: 22px; }
+.side-pet { border-radius: 18px; margin-bottom: 12px; padding: 11px 12px; }
+.sp-live { font-size: 11px; }
+.sp-body p { font-size: 12px; min-height: 30px; }
+.sp-note { font-size: 11px; color: rgba(255, 255, 255, 0.68); }
+.side-count { font-size: 11px; color: var(--text-4); }
+.task-list { max-height: none; overflow: visible; flex: 0 0 auto; }
+.ti-copy strong { font-size: 12.5px; }
+.ti-copy small { font-size: 11px; color: var(--text-3); }
+.ti-pct { font-size: 11px; color: var(--text-4); }
+.nt-hint { font-size: 11px; color: var(--text-4); }
+.side-foot { font-size: 11px; color: var(--text-3); }
+.side-quote p { font-size: 11px; color: var(--text-3); }
+.side-quote strong { font-size: 11px; }
+.sidebar .new-task {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  background: rgba(255, 253, 249, 0.96);
+  box-shadow: 0 -8px 16px rgba(244, 241, 233, 0.9);
+}
+.sidebar .side-foot { margin-top: 8px; padding-bottom: 2px; }
+
+/* ---- 主列与 Hero ---- */
+.maincol { gap: 11px; }
+.hero { border-radius: 22px; padding: 14px 18px 13px; }
+.hero-star { opacity: 0.6; }
+.hero-eyebrow { font-size: 10.5px; }
+.hero-eta { font-size: 11.5px; }
+.hero-idle-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.hero-idle-actions[hidden] { display: none !important; }
+.hero-idle-actions .btn { height: 34px; padding: 0 14px; font-size: 12px; border-radius: 11px; }
+.hero-idle-actions .btn-cream { background: var(--navy); color: #fff; border-color: transparent; }
+.hero-idle-actions .btn-cream:hover { background: var(--navy-2); }
+.hero-idle-actions .btn-ghost-light { background: #fff; color: var(--ink-2); border: 1px solid rgba(28, 37, 69, 0.12); }
+
+/* 待机态：浅色欢迎卡片（不再显示深蓝空壳） */
+.hero[data-status="idle"] {
+  color: var(--ink);
+  background: linear-gradient(135deg, #fffdf9 0%, #fdf4ec 52%, #f4efff 100%);
+  border: 1px solid rgba(28, 37, 69, 0.07);
+  box-shadow: 0 12px 30px rgba(44, 58, 110, 0.09);
+}
+.hero[data-status="idle"] .hero-glow { opacity: 0.25; }
+.hero[data-status="idle"] .hero-star { display: none; }
+.hero[data-status="idle"] .status-pill { background: rgba(28, 37, 69, 0.07); color: var(--ink-2); }
+.hero[data-status="idle"] .status-pill i { background: #9aa4c0; box-shadow: none; animation: none; }
+.hero[data-status="idle"] .hero-eyebrow { color: #8a6a96; }
+.hero[data-status="idle"] .hero-source { color: var(--text-3); }
+.hero[data-status="idle"] .hero-source .ic { color: #8f7bff; }
+.hero[data-status="idle"] .hero-phase { color: var(--text-3); }
+.hero[data-status="idle"] .hero-actions { display: none; }
+.hero[data-status="idle"] .dial { background: rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(28, 37, 69, 0.06); }
+.hero[data-status="idle"] .dial-track { stroke: rgba(28, 37, 69, 0.09); }
+.hero[data-status="idle"] .dial-num strong, .hero[data-status="idle"] .dial-num span { color: var(--ink-2); }
+.hero[data-status="idle"] .dial-center small { color: var(--text-3); }
+.hero[data-status="idle"] .hero-steps { background: rgba(255, 255, 255, 0.65); border-color: rgba(28, 37, 69, 0.07); }
+.hero[data-status="idle"] .hstep { color: var(--text-3); }
+.hero[data-status="idle"] .hstep i { background: rgba(28, 37, 69, 0.16); }
+
+/* 审批中心更醒目 */
+.approval-center { border-left: 4px solid var(--pink-deep); background: #fff8fb; }
+.approval-center .card-head h3 { color: #8f2c5c; }
+
+/* AI 总结卡：字号与间距 */
+.summary-card { margin-bottom: 0; }
+.summary-body { font-size: 12.5px; line-height: 1.7; color: #3d476a; }
+.summary-empty { margin: 0; color: var(--text-3); font-size: 12px; }
+.summary-block strong { font-size: 11px; color: var(--text-3); }
+.summary-block ul { font-size: 11.5px; }
+.summary-foot { font-size: 11px; color: var(--text-4); }
+
+/* 执行步骤 / 改动文件：降低固定高度，减少空白 */
+.lower-grid { height: 236px; gap: 11px; }
+
+/* 过程记录 */
+.log-row time { font-size: 11px; color: var(--text-4); }
+.log-row span { font-size: 11.5px; }
+
+/* ---- 右栏：标签页 ---- */
+.rail { gap: 0; }
+.rail-tabs {
+  position: sticky;
+  top: -1px;
+  z-index: 6;
+  flex: none;
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  margin-bottom: 10px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid rgba(28, 37, 69, 0.08);
+  box-shadow: var(--shadow-card);
+}
+.rail-tab {
+  position: relative;
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 30px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-3);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+}
+.rail-tab .ic { width: 13px; height: 13px; }
+.rail-tab:hover { color: var(--ink); }
+.rail-tab.is-on { background: var(--navy); color: #fff; box-shadow: 0 4px 10px rgba(30, 41, 77, 0.22); }
+.rail-tab-dot { position: absolute; top: 5px; right: 8px; width: 7px; height: 7px; border-radius: 50%; background: #ff6b8f; box-shadow: 0 0 0 2px #fff; }
+.rail-tab-dot[hidden] { display: none !important; }
+.rail-pane { display: flex; flex-direction: column; gap: 12px; }
+.rail-pane[hidden] { display: none !important; }
+.rail .card { flex: none; }
+
+/* 桌宠实时状态（紧凑） */
+.sync-card { padding: 12px 14px 11px; }
+.sync-stats span { font-size: 10.5px; }
+.sync-stats strong { font-size: 11.5px; }
+
+/* 专注计时 */
+.focus-copy strong { font-size: 12px; }
+.focus-copy span { font-size: 11px; color: var(--text-3); }
+.focus-modes button { height: 28px; font-size: 11px; color: var(--text-3); }
+.focus-toggle { height: 34px; font-size: 12px; }
+.focus-small { height: 34px; font-size: 11.5px; }
+.focus-history { height: 34px; }
+.focus-history .fh-col span { font-size: 10px; color: var(--text-4); }
+
+/* 电脑健康 */
+.health-card { padding: 13px 14px 11px; }
+.hm-top span { font-size: 11px; color: var(--text-3); }
+.health-metric small { font-size: 11px; color: var(--text-3); }
+.health-grid { gap: 8px; }
+.core-fold { margin-top: 9px; font-size: 11px; color: var(--text-3); font-weight: 700; }
+.core-fold summary { cursor: pointer; padding: 2px 0; }
+.core-fold .core-bars { margin-top: 6px; height: 28px; }
+.health-foot { font-size: 11px; color: var(--text-3); }
+
+/* 健康告警横幅（主列顶部，任意右栏标签下均可见） */
+.main-health-alerts { margin: 0; }
+.main-health-alerts .health-alert { padding: 10px 12px; border-radius: 14px; font-size: 12px; line-height: 1.5; }
+.main-health-alerts .health-alert strong { font-size: 12.5px; margin-bottom: 1px; }
+.main-health-alerts .health-alert-actions { margin-top: 7px; }
+.main-health-alerts .health-alert-actions button { padding: 4px 10px; border-radius: 8px; font-size: 11.5px; font-weight: 800; }
+.main-health-alerts .health-alert-foot { font-size: 11px; color: var(--text-3); }
+
+/* 接入说明 */
+.how-list span, .api-hint { font-size: 11.5px; color: var(--text-3); }
+.code-block { font-size: 10.5px; }
+
+/* 设置页：手账来源状态 */
+.set-note { font-size: 11px; color: var(--text-4); }
+.settings-hint { font-size: 11px; color: var(--text-4); }
+.set-row label small { font-size: 11px; color: var(--text-4); }
+
+@media (max-width: 1120px) {
+  .titlebar .tb-status { max-width: 28vw; }
+}
+
+/* 待机态修正：标题颜色、进度环圆角 */
+.hero[data-status="idle"] h1 { color: var(--ink); }
+.hero[data-status="idle"] .hero-eyebrow { color: #8a6a96; }
+.hero[data-status="idle"] .dial { border-radius: 50%; }
+.hero[data-status="idle"] .dial::before { border-color: rgba(28, 37, 69, 0.12); }
+.hero[data-status="idle"] .hero-source { color: var(--text-3); }

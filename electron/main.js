@@ -12,7 +12,7 @@
 'use strict';
 
 const {
-  app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, safeStorage
+  app, BrowserWindow, Tray, Menu, ipcMain, screen, nativeImage, shell, safeStorage, dialog
 } = require('electron');
 const path = require('path');
 const fs = require('fs');
@@ -30,6 +30,7 @@ const { FocusTimer } = require('./focus-timer');
 const { AlertCenter, RULES: ALERT_RULES, inQuietWindow } = require('./alert-center');
 const { ApprovalService } = require('./approval-service');
 const { AiService } = require('./ai/ai-service');
+const { JournalService } = require('./journal/journal-service');
 const { CCSwitchDetector } = require('./ai/cc-switch');
 const { turnKeyOf } = require('./ai/prompt-builder');
 const hookInstaller = require('./hook-installer');
@@ -109,6 +110,7 @@ let focusTimer = null;
 let alertCenter = null;
 let approvalService = null;
 let aiService = null;
+let journalService = null;
 let lastFocusState = null;
 let lastAlertState = null;
 let lastAlertIds = new Set();
@@ -244,6 +246,7 @@ function bootstrap() {
     else if (claudeWatcher) claudeWatcher.stop();
     if (systemMonitor) systemMonitor.stop();
     if (focusTimer) focusTimer.stopTimer();
+    if (journalService) journalService.stop();
     stopAutoAgentWatcher();
     for (const c of aiChats.values()) { try { c.controller.abort(); } catch (e) { /* ignore */ } }
     aiChats.clear();
@@ -980,6 +983,21 @@ function initServices(userData) {
     safeStorage: safeStorage || null,
     ccSwitchDetector: ccSwitchDetector
   });
+
+  // 工作手账：只读增量索引本机 Agent 会话（数据写 <userData>/journal/，不修改原始文件）
+  journalService = new JournalService({
+    userDataDir: userData,
+    claudeDir: claudeDir(),
+    pricingPath: path.join(userData, 'model-pricing.json'),
+    getSettings: () => (settingsStore ? settingsStore.get() : {}),
+    aiService: aiService
+  });
+  journalService.on('update', (info) => {
+    if (taskWin && !taskWin.isDestroyed() && taskWin.webContents && !taskWin.webContents.isDestroyed()) {
+      taskWin.webContents.send('journal:update', info || {});
+    }
+  });
+  journalService.start();
 }
 
 function refreshAiAuto(force) {
@@ -1201,7 +1219,7 @@ function handleAlertTriggered(alert) {
 function handleSettingsChange(next) {
   const prev = settings || {};
   const changed = {};
-  for (const k of ['general', 'approval', 'ai', 'agents', 'alerts', 'focus', 'security']) {
+  for (const k of ['general', 'approval', 'ai', 'agents', 'alerts', 'focus', 'security', 'journal']) {
     changed[k] = JSON.stringify(prev[k] || null) !== JSON.stringify(next[k] || null);
   }
   settings = next;
@@ -1252,6 +1270,19 @@ function handleSettingsChange(next) {
     const modeChanged = !prev.ai || prev.ai.mode !== next.ai.mode;
     refreshAiAuto(!!modeChanged);
     broadcastAiConfig();
+  }
+  if (changed.journal && journalService) {
+    // 隐私口径变更（是否记录正文）需要立即按新口径重建索引，避免旧正文残留
+    const prevRecord = !!(prev.journal && prev.journal.recordPromptText !== false);
+    const nextRecord = !!(next.journal && next.journal.recordPromptText !== false);
+    if (prevRecord !== nextRecord) {
+      journalService.clearAll();
+      journalService.refresh();
+    }
+    journalService.settingsChanged();
+    if (taskWin && !taskWin.isDestroyed() && taskWin.webContents && !taskWin.webContents.isDestroyed()) {
+      taskWin.webContents.send('journal:update', Object.assign({ scanning: false, progress: 1 }, journalService.getFreshness(), { changed: true }));
+    }
   }
   broadcastSettings();
   if (changed.general || changed.approval || changed.agents || changed.alerts || changed.focus) rebuildTrayMenu();
@@ -1352,6 +1383,7 @@ function createTaskWindow(opts) {
     taskWin.focus();
     if (latestState) taskWin.webContents.send('task:update', latestState);
     if (opts.panel) setTimeout(() => sendToTask({ type: 'open-panel', panel: opts.panel }), 150);
+    if (opts.view) setTimeout(() => sendToTask({ type: 'open-view', view: opts.view, range: opts.range || '' }), 150);
     return taskWin;
   }
 
@@ -1389,7 +1421,7 @@ function createTaskWindow(opts) {
   hardenWebContents(taskWin.webContents);
 
   taskWin.loadFile(path.join(__dirname, '..', 'src', 'task', 'index.html'), {
-    query: { mode: 'window', compose: opts.compose ? '1' : '0', panel: opts.panel || '' }
+    query: { mode: 'window', compose: opts.compose ? '1' : '0', panel: opts.panel || '', view: opts.view || '', range: opts.range || '' }
   });
 
   taskWin.once('ready-to-show', () => {
@@ -1525,6 +1557,7 @@ function rebuildTrayMenu() {
   const menu = Menu.buildFromTemplate([
     { label: visible ? mt('tray.hide') : mt('tray.show'), click: togglePetVisibility },
     { label: mt('tray.openWorkspace'), click: () => createTaskWindow({}) },
+    { label: mt('tray.journal'), click: () => createTaskWindow({ view: 'journal' }) },
     { label: mt('tray.characters'), click: () => createTaskWindow({ panel: 'characters' }) },
     { label: mt('tray.settings'), click: () => createTaskWindow({ panel: 'settings' }) },
     { label: mt('tray.focus'), submenu: focusMenu },
@@ -1793,6 +1826,61 @@ function registerIpc() {
     latestSummaryEvent = null;
     broadcastSummary({ key: null, status: 'cleared' });
     return { ok: true };
+  });
+
+  // 工作手账（Work Journal）
+  ipcMain.handle('journal:get-overview', (_e, q) => (journalService ? journalService.getOverview(q || {}) : { ok: false, error: 'NO_SERVICE' }));
+  ipcMain.handle('journal:list-sessions', (_e, q) => (journalService ? journalService.listSessions(q || {}) : { ok: false, error: 'NO_SERVICE' }));
+  ipcMain.handle('journal:get-session', (_e, q) => (journalService ? journalService.getSession(q || {}) : { ok: false, error: 'NO_SERVICE' }));
+  ipcMain.handle('journal:refresh', async () => {
+    if (!journalService) return { ok: false, error: 'NO_SERVICE' };
+    await journalService.refresh();
+    return { ok: true, freshness: journalService.getFreshness() };
+  });
+  ipcMain.handle('journal:summarize', async (_e, q) => (journalService ? journalService.summarize(q || {}) : { ok: false, code: 'NO_SERVICE', message: '工作手账尚未就绪' }));
+  ipcMain.handle('journal:export', async (_e, payload) => {
+    if (!journalService) return { ok: false, error: 'NO_SERVICE' };
+    payload = payload || {};
+    let built;
+    try { built = journalService.buildExport(payload); } catch (e) { return { ok: false, error: 'EXPORT_FAILED', message: e && e.message ? e.message : String(e) }; }
+    if (payload.dryRun) return { ok: true, text: built.text, filename: built.filename, format: built.format };
+    try {
+      const parent = taskWin && !taskWin.isDestroyed() ? taskWin : undefined;
+      const res = await dialog.showSaveDialog(parent, {
+        title: built.format === 'json' ? '导出工作手账 JSON' : '导出工作手账 Markdown',
+        defaultPath: path.join(app.getPath('documents'), built.filename),
+        filters: built.format === 'json' ? [{ name: 'JSON', extensions: ['json'] }] : [{ name: 'Markdown', extensions: ['md'] }]
+      });
+      if (!res || res.canceled || !res.filePath) return { ok: true, saved: false };
+      fs.writeFileSync(res.filePath, built.text, 'utf8');
+      return { ok: true, saved: true, path: res.filePath, filename: path.basename(res.filePath) };
+    } catch (e) {
+      return { ok: false, error: 'SAVE_FAILED', message: e && e.message ? e.message : String(e) };
+    }
+  });
+  ipcMain.handle('journal:get-settings', () => (journalService ? journalService.getSettingsView() : { ok: false, error: 'NO_SERVICE' }));
+  ipcMain.handle('journal:update-settings', (_e, patch) => {
+    if (!settingsStore || !journalService) return { ok: false, error: 'NO_SERVICE' };
+    const next = settingsStore.update({ journal: patch || {} });
+    return { ok: true, settings: next.journal || {}, view: journalService.getSettingsView() };
+  });
+  ipcMain.handle('journal:clear', () => (journalService ? journalService.clearAll() : { ok: false, error: 'NO_SERVICE' }));
+  ipcMain.handle('journal:ignore-session', (_e, payload) => {
+    if (!settingsStore || !journalService) return { ok: false, error: 'NO_SERVICE' };
+    payload = payload || {};
+    const key = String(payload.key || '');
+    if (!key) return { ok: false, error: 'KEY_REQUIRED' };
+    const cur = (settingsStore.get().journal && settingsStore.get().journal.ignoredSessions) || [];
+    const set = new Set(cur);
+    if (payload.ignored === false) set.delete(key); else set.add(key);
+    const next = settingsStore.update({ journal: { ignoredSessions: Array.from(set) } });
+    return { ok: true, ignoredSessions: next.journal.ignoredSessions };
+  });
+  ipcMain.handle('journal:open-data-dir', async () => {
+    if (!journalService) return { ok: false, error: 'NO_SERVICE' };
+    try { fs.mkdirSync(journalService.store.dir, { recursive: true }); } catch (e) { /* ignore */ }
+    const err = await shell.openPath(journalService.store.dir);
+    return { ok: !err, error: err || '' };
   });
 
   // 多会话 / Agent / 聚焦
@@ -2405,6 +2493,24 @@ function startBridgeServer() {
       return;
     }
 
+    // 工作手账只读接口（127.0.0.1 本地桥）
+    if (req.method === 'GET' && (url === '/journal/overview' || url === '/journal/sessions' || url === '/journal/session' || url === '/journal/digest')) {
+      if (!journalService) { writeJson(res, 503, { ok: false, error: 'JOURNAL_NOT_READY' }); return; }
+      const q = queryParamsOf(req.url);
+      if (url === '/journal/overview') { writeJson(res, 200, journalService.getOverview(q)); return; }
+      if (url === '/journal/sessions') { writeJson(res, 200, journalService.listSessions(q)); return; }
+      if (url === '/journal/session') { writeJson(res, 200, journalService.getSession(q)); return; }
+      if (url === '/journal/digest') { writeJson(res, 200, { ok: true, text: journalService.getOverview(Object.assign({}, q, { limit: 0 })).digest.template }); return; }
+    }
+    if (req.method === 'POST' && url === '/journal/refresh') {
+      if (!tokenOk(req)) { writeJson(res, 401, { ok: false, error: 'INVALID_TOKEN' }); return; }
+      if (!journalService) { writeJson(res, 503, { ok: false, error: 'JOURNAL_NOT_READY' }); return; }
+      journalService.refresh().then(() => {
+        writeJson(res, 200, { ok: true, freshness: journalService.getFreshness() });
+      }).catch(() => writeJson(res, 500, { ok: false, error: 'REFRESH_FAILED' }));
+      return;
+    }
+
     if (req.method === 'POST' && url === '/select-session') {
       readBody(req, (body) => {
         let payload;
@@ -2431,6 +2537,18 @@ function startBridgeServer() {
     bridgeListening = true;
     console.log('[MOMO] 本地任务桥接服务已启动：http://127.0.0.1:' + BRIDGE_PORT);
   });
+}
+
+function queryParamsOf(rawUrl) {
+  const out = {};
+  try {
+    const u = new URL(rawUrl || '/', 'http://127.0.0.1');
+    for (const [k, v] of u.searchParams.entries()) {
+      if (k === 'limit') { const n = Number(v); if (isFinite(n)) out[k] = n; }
+      else out[k] = v;
+    }
+  } catch (e) { /* ignore */ }
+  return out;
 }
 
 function readBody(req, cb) {

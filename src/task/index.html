@@ -8,6 +8,7 @@
   <link rel="icon" type="image/png" href="../../assets/icon.png">
   <link rel="stylesheet" href="../shared/base.css">
   <link rel="stylesheet" href="task.css">
+  <link rel="stylesheet" href="journal.css">
   <script src="../shared/mode.js"></script>
 </head>
 <body class="task-page">
@@ -21,12 +22,16 @@
           <span class="brand-slash"></span>
           <span class="brand-sub">任务台</span>
         </div>
-        <span class="tb-crumb">当前任务</span>
+        <div class="view-switch" id="viewSwitch" role="tablist" aria-label="视图切换">
+          <button class="vs-btn is-on" type="button" data-view="task" role="tab" aria-selected="true"><span data-icon="sparkles"></span><span data-i18n="view.task">当前任务</span></button>
+          <button class="vs-btn" type="button" data-view="journal" role="tab" aria-selected="false"><span data-icon="book"></span><span data-i18n="view.journal">工作手账</span></button>
+        </div>
       </div>
       <div class="tb-center">
         <span class="tb-status"><i id="tbDot"></i><span id="tbStatusText">正在连接 MOMO…</span></span>
       </div>
       <div class="tb-right">
+        <button class="tb-help" id="btnHelp" type="button" title="帮助与接入说明" aria-label="帮助与接入说明"><span data-icon="chat"></span></button>
         <button class="tb-char" id="btnCharacters" type="button" title="切换角色与皮肤">
           <span data-icon="heart"></span><span>换肤</span>
         </button>
@@ -85,6 +90,8 @@
 
       <!-- 中间：当前任务 -->
       <main class="maincol">
+        <!-- 健康告警横幅（任意右栏标签下都可见） -->
+        <div class="health-alerts main-health-alerts" id="healthAlerts" hidden></div>
         <!-- 待处理审批：Hook 审批可直接在这里允许/拒绝 -->
         <section class="card approval-center" id="approvalCenter" hidden>
           <div class="card-head">
@@ -128,6 +135,11 @@
                 </button>
                 <span class="hero-eta" id="heroEta"><span data-icon="clock"></span><span id="heroEtaText">预计还需 28 秒</span></span>
               </div>
+            <div class="hero-idle-actions" id="heroIdleActions" hidden>
+              <button class="btn btn-cream" id="heroIdleJournal" type="button"><span data-icon="book"></span><span>打开工作手账</span></button>
+              <button class="btn btn-ghost-light" id="heroIdleNew" type="button"><span data-icon="plus"></span><span>派一个新任务</span></button>
+              <button class="btn btn-ghost-light" id="heroIdleConnect" type="button"><span data-icon="layers"></span><span>查看接入方式</span></button>
+            </div>
             </div>
 
             <div class="dial" id="dial" role="img" aria-label="任务进度 31%">
@@ -220,8 +232,14 @@
         </section>
       </main>
 
-      <!-- 右侧：桌宠联动 + 接入说明 -->
+      <!-- 右侧：桌宠联动 / 电脑健康 / 接入说明（标签切换） -->
       <aside class="rail">
+        <div class="rail-tabs" id="railTabs" role="tablist" aria-label="右侧面板">
+          <button class="rail-tab is-on" type="button" role="tab" data-rail-tab="pet" aria-selected="true"><span data-icon="heart"></span><span>桌宠</span></button>
+          <button class="rail-tab" type="button" role="tab" data-rail-tab="pc" aria-selected="false"><span data-icon="layers"></span><span>电脑</span><i class="rail-tab-dot" id="railPcDot" hidden></i></button>
+          <button class="rail-tab" type="button" role="tab" data-rail-tab="connect" aria-selected="false"><span data-icon="code"></span><span>接入</span></button>
+        </div>
+        <div class="rail-pane" data-rail-pane="pet">
         <section class="card sync-card">
           <div class="card-head">
             <div>
@@ -271,7 +289,9 @@
           </div>
           <div class="focus-history" id="focusHistory"></div>
         </section>
+        </div>
 
+        <div class="rail-pane" data-rail-pane="pc" hidden>
         <section class="card health-card">
           <div class="card-head">
             <div>
@@ -302,15 +322,19 @@
               <small id="diskMeta">读取中…</small>
             </div>
           </div>
-          <div class="core-bars" id="coreBars" aria-label="各核心 CPU 占用"></div>
+          <details class="core-fold" id="coreFold">
+            <summary>查看各核心占用</summary>
+            <div class="core-bars" id="coreBars" aria-label="各核心 CPU 占用"></div>
+          </details>
           <div class="health-issues" id="healthIssues" hidden></div>
-          <div class="health-alerts" id="healthAlerts" hidden></div>
           <div class="health-foot">
             <span id="healthUptime">已运行 --</span>
             <span id="healthUpdated">等待更新</span>
           </div>
         </section>
+        </div>
 
+        <div class="rail-pane" data-rail-pane="connect" hidden>
         <section class="card how-card">
           <div class="card-head">
             <div>
@@ -347,8 +371,29 @@
           <pre class="code-block"><code id="apiCode"></code></pre>
           <p class="api-hint">Claude 会话会自动实时同步；Codex / WorkBuddy / 豆包 / Antigravity 等 Agent 也可通过本地脚本或桥接事件实时汇报。</p>
         </section>
+        </div>
       </aside>
     </div>
+
+    <!-- 工作手账（Work Journal） -->
+    <section class="journal-view" id="journalView" hidden aria-label="工作手账">
+      <div class="jv-top">
+        <div class="jv-title">
+          <div class="jv-title-row">
+            <p class="card-kicker">WORK JOURNAL</p>
+            <span class="jv-demo" id="jvDemoBadge" hidden data-i18n="journal.demoBadge">演示数据</span>
+          </div>
+          <h2 data-i18n="journal.title">工作手账</h2>
+          <p class="jv-sub" data-i18n="journal.subtitle">MOMO 帮你记住每一次向 Agent 提的问题、做完的事、花掉的时间与 Token</p>
+        </div>
+        <div class="jv-top-side">
+          <span class="jv-fresh" id="jvFresh"></span>
+          <button class="jv-icon-btn" id="jvRefresh" type="button" title="刷新" aria-label="刷新"><span data-icon="rotate"></span><span data-i18n="journal.refresh">刷新</span></button>
+        </div>
+      </div>
+      <div class="jv-toolbar" id="jvToolbar"></div>
+      <div class="jv-body" id="jvBody"></div>
+    </section>
 
     <!-- 新建任务弹窗 -->
     <div class="modal-layer" id="composerLayer" hidden>
@@ -462,6 +507,7 @@
             <button type="button" data-settings-tab="ai" data-i18n="settings.nav.ai">AI 助手</button>
             <button type="button" data-settings-tab="alerts" data-i18n="settings.nav.alerts">健康告警</button>
             <button type="button" data-settings-tab="focus" data-i18n="settings.nav.focus">专注计时</button>
+            <button type="button" data-settings-tab="journal" data-i18n="settings.nav.journal">工作手账</button>
             <button type="button" data-settings-tab="security" data-i18n="settings.nav.security">高级与隐私</button>
           </nav>
           <div class="settings-body" id="settingsBody"></div>
@@ -477,7 +523,9 @@
   <script src="../shared/task-engine.js"></script>
   <script src="../shared/locales.js"></script>
   <script src="../shared/i18n.js"></script>
+  <script src="../shared/journal-demo.js"></script>
   <script src="../shared/bridge.js"></script>
   <script src="task.js"></script>
+  <script src="journal.js"></script>
 </body>
 </html>

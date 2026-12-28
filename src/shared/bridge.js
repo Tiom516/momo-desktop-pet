@@ -372,6 +372,65 @@
       if (electron && window.petAPI.onAiConfigUpdate) window.petAPI.onAiConfigUpdate(cb);
     },
 
+    /* ---------- 工作手账（Work Journal） ---------- */
+    journalGetOverview: function (q) {
+      if (electron && window.petAPI.journalGetOverview) return window.petAPI.journalGetOverview(q || {});
+      if (window.MomoJournalDemo) return Promise.resolve(window.MomoJournalDemo.getOverview(q || {}));
+      return Promise.resolve({ ok: false, error: 'NO_DEMO' });
+    },
+    journalListSessions: function (q) {
+      if (electron && window.petAPI.journalListSessions) return window.petAPI.journalListSessions(q || {});
+      if (window.MomoJournalDemo) return Promise.resolve(window.MomoJournalDemo.listSessions(q || {}));
+      return Promise.resolve({ ok: true, sessions: [] });
+    },
+    journalGetSession: function (q) {
+      if (electron && window.petAPI.journalGetSession) return window.petAPI.journalGetSession(q || {});
+      if (window.MomoJournalDemo) return Promise.resolve(window.MomoJournalDemo.getSession(q || {}));
+      return Promise.resolve({ ok: false, error: 'NOT_FOUND' });
+    },
+    journalRefresh: function () {
+      if (electron && window.petAPI.journalRefresh) return window.petAPI.journalRefresh();
+      return Promise.resolve({ ok: true, demo: true });
+    },
+    journalSummarize: function (q) {
+      if (electron && window.petAPI.journalSummarize) return window.petAPI.journalSummarize(q || {});
+      if (window.MomoJournalDemo) return window.MomoJournalDemo.summarize(q || {}, (q && q.template) || '');
+      return Promise.resolve({ ok: false, code: 'NOT_ELECTRON' });
+    },
+    journalExport: function (q) {
+      if (electron && window.petAPI.journalExport) return window.petAPI.journalExport(q || {});
+      return Promise.resolve({ ok: true, saved: false, demo: true });
+    },
+    journalGetSettings: function () {
+      if (electron && window.petAPI.journalGetSettings) return window.petAPI.journalGetSettings();
+      return Promise.resolve({
+        ok: true, demo: true,
+        settings: { enabled: true, sources: { claude: true, codex: true, bridge: true }, recordPromptText: true, retentionDays: 365, petNotes: true, dailyNote: true, excludedProjects: [], ignoredSessions: [] },
+        freshness: { scanning: false, progress: 1, indexedAt: Date.now(), sessionsIndexed: 3, enabled: true },
+        storage: { files: 0, bytes: 0 }, dataDir: ''
+      });
+    },
+    journalUpdateSettings: function (patch) {
+      if (electron && window.petAPI.journalUpdateSettings) return window.petAPI.journalUpdateSettings(patch || {});
+      return Promise.resolve({ ok: true, demo: true });
+    },
+    journalClear: function () {
+      if (electron && window.petAPI.journalClear) return window.petAPI.journalClear();
+      return Promise.resolve({ ok: true, demo: true });
+    },
+    journalIgnoreSession: function (key, ignored) {
+      if (electron && window.petAPI.journalIgnoreSession) return window.petAPI.journalIgnoreSession(key, ignored);
+      return Promise.resolve({ ok: true, demo: true });
+    },
+    journalOpenDataDir: function () {
+      if (electron && window.petAPI.journalOpenDataDir) return window.petAPI.journalOpenDataDir();
+      return Promise.resolve({ ok: false, error: 'NOT_ELECTRON' });
+    },
+    onJournalUpdate: function (cb) {
+      if (electron && window.petAPI.onJournalUpdate) return window.petAPI.onJournalUpdate(cb);
+      return null;
+    },
+
     /* ---------- 首次引导 / 诊断 / 更新 / 外部链接 ---------- */
     diagnose: function () {
       if (electron && window.petAPI.diagnose) return window.petAPI.diagnose();

@@ -78,6 +78,7 @@
     resizeBadge: $('#resizeBadge'),
     ctxMenu: $('#ctxMenu'),
     ctxTask: $('#ctxTask'),
+    ctxJournal: $('#ctxJournal'),
     ctxSkinsWrap: $('#ctxSkinsWrap'),
     ctxSkinMore: $('#ctxSkinMore'),
     ctxSkinCurrent: $('#ctxSkinCurrent'),
@@ -1544,11 +1545,56 @@
     }
   }
 
+  function fmtJournalDur(ms) {
+    ms = Math.max(0, Number(ms) || 0);
+    var m = Math.floor(ms / 60000), s = Math.round((ms % 60000) / 1000);
+    if (m < 1) return s + ' 秒';
+    if (m < 60) return m + ' 分' + (s ? ' ' + s + ' 秒' : '');
+    return Math.floor(m / 60) + ' 小时 ' + (m % 60) + ' 分';
+  }
+  function fmtJournalTokens(n) {
+    n = Number(n) || 0;
+    if (n >= 100000000) return (n / 100000000).toFixed(2).replace(/\.?0+$/, '') + ' 亿';
+    if (n >= 10000) return (n / 10000).toFixed(1).replace(/\.0$/, '') + ' 万';
+    return String(Math.round(n));
+  }
+  function journalPrefs() { return (appSettings && appSettings.journal) || null; }
+  function journalRecapText(state) {
+    var jp = journalPrefs();
+    if (!jp || jp.enabled === false || jp.petNotes === false) return '';
+    if (!state || state.status !== 'done') return '';
+    var tk = state.tokens || {};
+    var total = (Number(tk.inputTotal) || 0) + (Number(tk.outputTotal) || 0) + (Number(tk.cacheReadTotal) || 0) + (Number(tk.cacheWriteTotal) || 0);
+    if (!total || !state.elapsedMs) return '';
+    return '记进手账啦：' + (state.stepsCompleted || 0) + ' 步 · ' + fmtJournalDur(state.elapsedMs) + ' · ' + fmtJournalTokens(total) + ' tokens';
+  }
+  function maybeDailyJournalNote() {
+    if (!isElectron || !bridge.journalGetOverview) return;
+    var jp = journalPrefs();
+    if (!jp || jp.enabled === false || jp.dailyNote === false) return;
+    var d = new Date();
+    var today = d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    var seen = '';
+    try { seen = localStorage.getItem('momo-journal-daily-note') || ''; } catch (e) { seen = ''; }
+    if (seen === today) return;
+    if (chatOpen || menuOpen || workspaceOpen || napping || (el.bubble && el.bubble.classList.contains('show'))) return; // 气泡忙：不标记，稍后再试
+    Promise.resolve(bridge.journalGetOverview({ range: 'yesterday' })).then(function (data) {
+      if (!data || !data.ok || !data.kpis || !data.kpis.prompts) return;
+      if (chatOpen || menuOpen || workspaceOpen || napping || (el.bubble && el.bubble.classList.contains('show'))) return;
+      try { localStorage.setItem('momo-journal-daily-note', today); } catch (e) { /* ignore */ }
+      var k = data.kpis;
+      say('昨天你提了 ' + k.prompts + ' 个问题，完成了 ' + k.doneTurns + ' 项工作，有效工作 ' + fmtJournalDur(k.activeMs) + '，我记在手账里啦～', { duration: 5200 });
+    }).catch(function () { /* ignore */ });
+  }
+
   function celebrate(state) {
     var who = (state && (state.agentLabel || (state.agentId === 'claude' ? 'Claude' : ''))) || 'Agent';
     var doneText = state && state.source === 'claude'
       ? (who + ' 的任务完成啦！共执行 ' + (state.stepsCompleted || 0) + ' 步，快去看成果～')
       : '任务完成啦！100% 搞定，快去看成果～';
+    var recap = journalRecapText(state);
+    if (recap) doneText = doneText + ' · ' + recap;
+    var sayDuration = recap ? 5800 : 4600;
     if (isElectron) {
       // Electron：逐帧庆祝动作 + 少量短彩带，避免 60fps 长动画把单核拉满
       tryReaction(5, 1150, function () {
@@ -1557,7 +1603,7 @@
         playSteppedAction('celebrate', 820);
         spawnConfetti(4);
         spawnBurst('stars', 2, { origin: { x: 220, y: 255 } });
-        say(doneText, { duration: 4600, force: true });
+        say(doneText, { duration: sayDuration, force: true });
         sfx('complete');
       });
       return;
@@ -1568,7 +1614,7 @@
     spawnConfetti();
     spawnBurst('stars', 7, { origin: { x: 220, y: 255 } });
     later(520, function () { spawnBurst('hearts', 4, { origin: { x: 220, y: 300 } }); });
-    say(doneText, { duration: 4600, force: true });
+    say(doneText, { duration: sayDuration, force: true });
     sfx('complete');
   }
 
@@ -2099,11 +2145,16 @@
       sfx('tap');
       return;
     }
-    if (workspaceOpen) return;
+    if (workspaceOpen) {
+      if (opts.view === 'journal' && el.workspaceFrame.src.indexOf('view=journal') < 0) {
+        el.workspaceFrame.src = '../task/index.html?embed=1&view=journal&t=' + Date.now();
+      }
+      return;
+    }
     workspaceOpen = true;
     el.workspaceOverlay.hidden = false;
     syncMotionClock();
-    el.workspaceFrame.src = '../task/index.html?embed=1' + (opts.compose ? '&compose=1' : '') + '&t=' + Date.now();
+    el.workspaceFrame.src = '../task/index.html?embed=1' + (opts.compose ? '&compose=1' : '') + (opts.view === 'journal' ? '&view=journal' : '') + '&t=' + Date.now();
     sfx('tap');
   }
   function closeWorkspace() {
@@ -2928,6 +2979,12 @@
       closeMenu();
       openTaskWorkspace(opts);
     });
+    if (el.ctxJournal) {
+      el.ctxJournal.addEventListener('click', function () {
+        closeMenu();
+        openTaskWorkspace({ view: 'journal' });
+      });
+    }
     el.chipPin.addEventListener('click', function () {
       var next = !settings.pinned;
       settings.pinned = next;
@@ -3155,6 +3212,9 @@
       Promise.resolve(bridge.getWorkState()).then(function (state) {
         if (state && typeof state === 'object') applyWorkState(state);
       }).catch(function () { /* ignore */ });
+      // 每日首次见面：昨日手账小结（与手账设置中的 dailyNote 联动；气泡忙时自动跳过）
+      setTimeout(maybeDailyJournalNote, 4200);
+      setTimeout(maybeDailyJournalNote, 45000);
 
       // 设置 / 专注计时 / 告警 / AI 配置
       if (bridge.onSettingsUpdate) bridge.onSettingsUpdate(applyAppSettings);

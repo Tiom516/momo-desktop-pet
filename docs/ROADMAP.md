@@ -11,6 +11,8 @@
 - [x] FAQ / CHANGELOG / Issue 模板 / 行为准则
 
 ## v3.2 · 生态接入
+- [x] **工作手账（Work Journal）**：本地只读统计「提问 / 工作成果 / 有效工作时长 / Token 与费用」，支持会话时间线、搜索、导出（默认脱敏）、AI 复盘与桌宠手账小记（见 `docs/JOURNAL-DESIGN.md`）
+- [ ] 工作手账 P2：CLI `momo-pet journal`、自包含 HTML 报告、摩擦点洞察、审批等待拆分、自定义 Agent 统计上报
 - [ ] **MCP Server**（`momo-pet mcp`）：暴露 `pet_report_progress`、`pet_request_approval`、`pet_finish`，任何支持 MCP 的 Agent 零适配接入
 - [ ] 更多 Agent 适配：Codex notify/hooks、Gemini CLI、Cursor 会话监听
 - [ ] 角色台词多语言（`manifest.json` 的 `lines.en`）

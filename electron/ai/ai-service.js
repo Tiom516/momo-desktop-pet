@@ -377,6 +377,38 @@ class AiService {
     }
   }
 
+  /* ------------------------------ 通用文本生成（工作手账 AI 复盘等） ------------------------------ */
+
+  async complete(opts) {
+    opts = opts || {};
+    const cfg = this.getConfig();
+    if (!cfg.enabled) {
+      return { ok: false, code: 'AI_DISABLED', message: cfg.mode === 'off' ? 'AI 助手已在设置中关闭' : 'AI 助手尚未启用：未检测到可用的 CC Switch，可在「设置 → AI 助手」手动配置，或切换为自动连接' };
+    }
+    if (!cfg.configured) return { ok: false, code: 'AI_NOT_CONFIGURED', message: '请先在「设置 → AI 助手」打开 CC Switch 或完成手动模型配置' };
+    const lim = this.checkLimit();
+    if (!lim.ok) return { ok: false, code: lim.code, message: lim.message };
+    const callCfg = this._cfgForCall();
+    try {
+      const res = await this.callChat(callCfg, {
+        system: opts.system || '',
+        messages: Array.isArray(opts.messages) ? opts.messages : [],
+        temperature: opts.temperature != null ? opts.temperature : 0.4,
+        maxTokens: Math.max(64, Math.min(2048, Number(opts.maxTokens) || 600)),
+        signal: opts.signal
+      });
+      this.recordUsage(res.usage);
+      const text = String(res.text || '').trim();
+      if (!text) return { ok: false, code: 'EMPTY_REPLY', message: '模型没有返回内容，请稍后重试' };
+      return { ok: true, text: text, model: res.model || callCfg.model, usage: res.usage || null };
+    } catch (e) {
+      if (e && (e.name === 'AbortError' || /aborted|abort/i.test(String(e.message || '')))) {
+        return { ok: false, code: 'ABORTED', message: '已取消生成' };
+      }
+      return { ok: false, code: 'AI_ERROR', message: 'AI 调用失败：' + (e && e.message ? e.message : '未知错误') };
+    }
+  }
+
   /* ------------------------------ 完成总结 ------------------------------ */
 
   async summarize(opts) {

@@ -15,6 +15,13 @@ MOMO 桌宠是一个完全本地运行的工具，**没有自建服务器、没�
 
 以上路径可通过环境变量 `MOMO_CLAUDE_DIR`、`MOMO_CODEX_DIR`、`MOMO_WORKBUDDY_ROOT` 覆盖；MOMO 不会修改其中除用户确认安装的 Hook 之外的任何内容。
 
+## 工作手账（Work Journal）
+
+- 「工作手账」只读 `~/.claude/projects/**/*.jsonl` 与 `~/.codex/sessions/**/*.jsonl`（同样可通过 `MOMO_CLAUDE_DIR` / `MOMO_CODEX_DIR` 覆盖），在 `<userData>/journal/` 生成**本地索引**：会话标题、提问 / 回复摘要、工具步骤、改动文件、命令、时长与 Token 统计；不保存原始工具输出，不写入或修改任何原始会话文件。
+- 可在「设置 → 工作手账」关闭正文记录（仅保留前 40 字摘要与字数）、关闭整理、设置索引保留天数（超期自动清理索引）、排除项目、忽略会话，或一键清空手账索引。
+- 导出 Markdown / JSON 默认脱敏（密钥样式、邮箱、用户目录路径）；AI 复盘**仅在点击时**把统计摘要发送到你配置的模型服务，不发送原始会话文件。
+- 本地桥（`127.0.0.1`）提供只读接口 `GET /journal/overview`、`/journal/sessions`、`/journal/session`、`/journal/digest`；`POST /journal/refresh` 需要 `X-Momo-Token`。
+
 ## 网络行为
 
 - 本地 HTTP 桥仅监听 `127.0.0.1`，不对外网开放
@@ -38,7 +45,7 @@ MOMO 桌宠是一个完全本地运行的工具，**没有自建服务器、没�
 | macOS | `~/Library/Application Support/momo-desktop-pet` |
 | Linux | `~/.config/momo-desktop-pet`（或 `$XDG_CONFIG_HOME/momo-desktop-pet`） |
 
-其中包含：设置、角色状态、审批/告警历史、AI 对话历史与总结缓存、加密 Key、桥接 Token、Hook 启动器、`setup-manifest.json`。
+其中包含：设置、角色状态、审批/告警历史、AI 对话历史与总结缓存、加密 Key、桥接 Token、Hook 启动器、`setup-manifest.json`，以及 `journal/`（工作手账索引与 AI 复盘缓存）。
 
 ## 删除数据
 

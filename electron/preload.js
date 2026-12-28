@@ -113,6 +113,20 @@ contextBridge.exposeInMainWorld('petAPI', {
   onSummaryUpdate: (cb) => subscribe('summary:update', cb),
   onAiConfigUpdate: (cb) => subscribe('ai:config-update', cb),
 
+  // 工作手账（Work Journal）
+  journalGetOverview: (q) => ipcRenderer.invoke('journal:get-overview', q || {}),
+  journalListSessions: (q) => ipcRenderer.invoke('journal:list-sessions', q || {}),
+  journalGetSession: (q) => ipcRenderer.invoke('journal:get-session', q || {}),
+  journalRefresh: () => ipcRenderer.invoke('journal:refresh'),
+  journalSummarize: (q) => ipcRenderer.invoke('journal:summarize', q || {}),
+  journalExport: (q) => ipcRenderer.invoke('journal:export', q || {}),
+  journalGetSettings: () => ipcRenderer.invoke('journal:get-settings'),
+  journalUpdateSettings: (patch) => ipcRenderer.invoke('journal:update-settings', patch || {}),
+  journalClear: () => ipcRenderer.invoke('journal:clear'),
+  journalIgnoreSession: (key, ignored) => ipcRenderer.invoke('journal:ignore-session', { key: key, ignored: ignored !== false }),
+  journalOpenDataDir: () => ipcRenderer.invoke('journal:open-data-dir'),
+  onJournalUpdate: (cb) => subscribe('journal:update', cb),
+
   // 首次引导 / 环境诊断 / 更新检查 / 外部链接
   diagnose: () => ipcRenderer.invoke('app:diagnose'),
   completeOnboarding: () => ipcRenderer.invoke('onboarding:complete'),
